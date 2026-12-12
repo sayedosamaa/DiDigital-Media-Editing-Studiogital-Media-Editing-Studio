@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module 1 Design</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d2430; --muted: #5b6575; --line: #dde2ea;
+    --card: #f6f8fb; --accent: #2f5fd0; --code-bg: #0f1724; --code-fg: #e6edf7;
+    --c-creational: #1f8a4c; --c-structural: #b26a00; --c-behavioral: #7a3fc4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11151c; --fg: #e3e8ef; --muted: #9aa5b5; --line: #2a3240;
+      --card: #171d27; --accent: #7fa6ff; --code-bg: #0a0f17; --code-fg: #e6edf7;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 15px/1.65 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 21px; margin: 44px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+  h3 { font-size: 17px; margin: 26px 0 8px; }
+  p, li { max-width: 80ch; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  nav { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 18px; }
+  nav ol { margin: 0; padding-inline-start: 20px; columns: 2; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 18px; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: start; vertical-align: top;
+           overflow-wrap: anywhere; }
+  th { background: var(--card); }
+  td.c { text-align: center; }
+  code { font-family: Consolas, "Cascadia Code", monospace; font-size: 13px;
+         background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  pre { direction: ltr; text-align: left; background: var(--code-bg); color: var(--code-fg);
+        padding: 14px 16px; border-radius: 8px; overflow-x: auto;
+        font: 13px/1.5 Consolas, "Cascadia Code", monospace; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; color: #fff;
+         padding: 1px 8px; border-radius: 10px; vertical-align: middle; }
+  .creational { background: var(--c-creational); }
+  .structural { background: var(--c-structural); }
+  .behavioral { background: var(--c-behavioral); }
+  .note { background: var(--card); border-inline-start: 4px solid var(--accent);
+          padding: 10px 14px; border-radius: 4px; margin: 12px 0; }
+  .ar { direction: rtl; text-align: right; font-family: "Segoe UI", Tahoma, sans-serif; }
+  .ar p, .ar li { max-width: none; }
+  .diagram { background: #fff; border: 1px solid var(--line); border-radius: 8px;
+             padding: 12px; overflow-x: auto; }
+  .diagram svg { max-width: none !important; }
+  .zoom { margin: 6px 0; font-size: 13px; color: var(--muted); }
+  .zoom button { font: inherit; padding: 2px 10px; margin-inline-end: 4px; cursor: pointer; }
+  #diagram-error { color: #c62828; }
+  @media print {
+    nav, .zoom { display: none; }
+    pre { white-space: pre-wrap; }
+    h2 { break-before: page; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Module 1 — User Accounts &amp; Project Workspaces</h1>
+<p class="sub">Digital Media Editing &amp; Publishing Studio · C# / .NET 9 · Design Patterns Projects 2026</p>
+
+<nav>
+  <ol>
+    <li><a href="#diagram">Class diagram (UML)</a></li>
+    <li><a href="#patterns-ar" dir="rtl">شرح الـ patterns</a></li>
+    <li><a href="#decisions-ar" dir="rtl">قرارات التصميم</a></li>
+    <li><a href="#matrix">Pattern matrix</a></li>
+    <li><a href="#layout">File layout</a></li>
+    <li><a href="#classes">Classes &amp; responsibilities</a></li>
+    <li><a href="#rules">Business rules</a></li>
+    <li><a href="#permissions">Permission matrix</a></li>
+    <li><a href="#wiring">Wiring (Program.cs)</a></li>
+    <li><a href="#scenario">Runnable scenario</a></li>
+    <li><a href="#order">Implementation order</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="diagram">1. Class diagram (UML)</h2>
+<p>Stereotypes show each class's role in its pattern: <code>«Singleton»</code>, <code>«Builder»</code>/<code>«Director»</code>,
+<code>«interface»</code>/<code>«RealSubject»</code>/<code>«Proxy»</code>, <code>«Originator»</code>/<code>«Memento»</code>/<code>«Caretaker»</code>.
+Visibility: <code>+</code> public, <code>-</code> private, <code>~</code> internal. Underlined = static.</p>
+<div class="zoom">Zoom:
+  <button type="button" data-z="-">−</button><button type="button" data-z="+">+</button><button type="button" data-z="0">Fit</button>
+</div>
+<div class="diagram" id="diagram-box"><div id="diagram-out">Rendering diagram… (needs an internet connection the first time)</div></div>
+<p id="diagram-error"></p>
+
+<script type="text/plain" id="diagram-src">
+classDiagram
+    %% ===== Accounts =====
+    class User {
+        +Guid Id
+        +string Name
+        +string Email
+        +DateTime CreatedAt
+    }
+
+    class SessionManager {
+        <<Singleton>>
+        -Lazy~SessionManager~ _instance$
+        +SessionManager Instance$
+        +User? CurrentUser
+        +bool IsLoggedIn
+        -SessionManager()
+        +Login(User user) void
+        +Logout() void
+    }
+
+    class UserRepository {
+        -List~User~ _users
+        +Add(User user) void
+        +FindByEmail(string email) User?
+        +GetAll() IReadOnlyList~User~
+    }
+
+    class AccountService {
+        -UserRepository _users
+        +Register(string name, string email) User
+        +Login(string email) User
+        +Logout() void
+        +GetAllUsers() IReadOnlyList~User~
+    }
+
+    %% ===== Project domain =====
+    class ProjectRole {
+        <<enumeration>>
+        Owner
+        Editor
+        Reviewer
+        Publisher
+    }
+
+    class ProjectVisibility {
+        <<enumeration>>
+        Private
+        Public
+    }
+
+    class ProjectSettings {
+        <<record>>
+        +int Width
+        +int Height
+        +int FrameRate
+        +ProjectSettings Landscape1080$
+        +ProjectSettings Vertical1080$
+        +ProjectSettings AudioOnly$
+        +bool IsAudioOnly
+    }
+
+    class ProjectMember {
+        <<record>>
+        +User User
+        +ProjectRole Role
+        +DateTime JoinedAt
+    }
+
+    class Project {
+        <<Originator>>
+        +Guid Id
+        +string Name
+        +string Description
+        +ProjectVisibility Visibility
+        +ProjectSettings Settings
+        +DateTime CreatedAt
+        +DateTime UpdatedAt
+        -List~ProjectMember~ _members
+        +IReadOnlyList~ProjectMember~ Members
+        +User Owner
+        +ProjectVersionHistory History
+        ~Project(string name, User owner, ProjectSettings settings)
+        +GetRoleOf(User user) ProjectRole?
+        +IsMember(User user) bool
+        +CanView(User user) bool
+        ~Rename(string newName) void
+        ~SetDescription(string text) void
+        ~SetVisibility(ProjectVisibility visibility) void
+        ~AddMember(User user, ProjectRole role) void
+        ~RemoveMember(User user) void
+        ~ChangeRole(User user, ProjectRole role) void
+        ~CreateSnapshot(string label, User author) ProjectVersion
+        ~Restore(ProjectVersion version) void
+    }
+
+    class ProjectVersion {
+        <<Memento>>
+        +int Number
+        +string Label
+        +DateTime CreatedAt
+        +User CreatedBy
+        ~string Name
+        ~string Description
+        ~ProjectSettings Settings
+    }
+
+    class ProjectVersionHistory {
+        <<Caretaker>>
+        -List~ProjectVersion~ _versions
+        +IReadOnlyList~ProjectVersion~ Versions
+        +ProjectVersion? Latest
+        +int NextNumber
+        ~Add(ProjectVersion version) void
+        +Get(int number) ProjectVersion
+    }
+
+    class PermissionDeniedException {
+        +PermissionDeniedException(string message)
+    }
+
+    %% ===== Creation (Builder) =====
+    class ProjectTemplate {
+        <<enumeration>>
+        Blank
+        SocialVideo
+        WebVideo
+        Podcast
+    }
+
+    class ProjectBuilder {
+        <<Builder>>
+        -string? _name
+        -string _description
+        -User? _owner
+        -ProjectVisibility _visibility
+        -ProjectSettings _settings
+        -List~ProjectMember~ _members
+        +Reset() ProjectBuilder
+        +WithName(string name) ProjectBuilder
+        +WithDescription(string text) ProjectBuilder
+        +OwnedBy(User owner) ProjectBuilder
+        +WithVisibility(ProjectVisibility visibility) ProjectBuilder
+        +WithSettings(ProjectSettings settings) ProjectBuilder
+        +AddMember(User user, ProjectRole role) ProjectBuilder
+        +Build() Project
+    }
+
+    class ProjectTemplateDirector {
+        <<Director>>
+        +Construct(ProjectBuilder builder, ProjectTemplate template, string name, User owner, ProjectVisibility visibility) Project
+    }
+
+    %% ===== Services (Proxy) =====
+    class IProjectService {
+        <<interface>>
+        +GetVisibleProjects() IReadOnlyList~Project~
+        +CreateProject(string name, ProjectTemplate template, ProjectVisibility visibility) Project
+        +Rename(Project project, string newName) void
+        +UpdateDescription(Project project, string text) void
+        +ChangeVisibility(Project project, ProjectVisibility visibility) void
+        +AddMember(Project project, string email, ProjectRole role) void
+        +RemoveMember(Project project, User user) void
+        +ChangeMemberRole(Project project, User user, ProjectRole role) void
+        +SaveVersion(Project project, string label) ProjectVersion
+        +RestoreVersion(Project project, int versionNumber) void
+        +DeleteProject(Project project) void
+    }
+
+    class ProjectService {
+        <<RealSubject>>
+        -ProjectRepository _projects
+        -UserRepository _users
+        -ProjectTemplateDirector _director
+    }
+
+    class ProjectServiceProxy {
+        <<Proxy>>
+        -IProjectService _real
+        -RequireLogin() User
+        -RequireRole(Project project, string action, ProjectRole[] allowed) void
+    }
+
+    class ProjectRepository {
+        -List~Project~ _projects
+        +Add(Project project) void
+        +Remove(Project project) void
+        +GetAll() IReadOnlyList~Project~
+        +GetVisibleTo(User user) IReadOnlyList~Project~
+    }
+
+    %% ===== Relationships =====
+    Project "1" *-- "1..*" ProjectMember : members
+    ProjectMember "*" --> "1" User
+    ProjectMember --> ProjectRole
+    Project --> ProjectVisibility
+    Project *-- ProjectSettings
+    Project "1" *-- "1" ProjectVersionHistory : History
+    ProjectVersionHistory "1" o-- "*" ProjectVersion : stores
+    Project ..> ProjectVersion : creates / restores
+    ProjectVersion --> ProjectSettings
+
+    SessionManager --> "0..1" User : CurrentUser
+    UserRepository o-- "*" User
+    AccountService --> UserRepository
+    AccountService ..> SessionManager : login / logout
+
+    ProjectTemplateDirector ..> ProjectBuilder : directs
+    ProjectTemplateDirector ..> ProjectTemplate
+    ProjectBuilder ..> Project : builds
+
+    IProjectService <|.. ProjectService
+    IProjectService <|.. ProjectServiceProxy
+    ProjectServiceProxy --> IProjectService : _real
+    ProjectServiceProxy ..> SessionManager : who is logged in?
+    ProjectServiceProxy ..> PermissionDeniedException : throws
+    ProjectService --> ProjectRepository
+    ProjectService --> UserRepository
+    ProjectService --> ProjectTemplateDirector
+    ProjectService ..> SessionManager : current user
+    ProjectRepository o-- "*" Project
+</script>
+
+<h3>Relationship legend</h3>
+<table>
+  <tr><th>Arrow</th><th>Meaning</th><th>Example</th></tr>
+  <tr><td><code>*--</code> filled diamond</td><td>Composition — the part lives and dies with the whole</td><td><code>Project</code> owns its <code>ProjectMember</code>s and <code>ProjectVersionHistory</code></td></tr>
+  <tr><td><code>o--</code> hollow diamond</td><td>Aggregation — the container holds items it does not own</td><td><code>ProjectRepository</code> holds <code>Project</code>s</td></tr>
+  <tr><td><code>--&gt;</code> solid arrow</td><td>Association — a field that refers to another class</td><td><code>ProjectMember</code> → <code>User</code></td></tr>
+  <tr><td><code>..&gt;</code> dashed arrow</td><td>Dependency — uses / creates / throws, no field kept</td><td><code>ProjectBuilder</code> builds <code>Project</code></td></tr>
+  <tr><td><code>&lt;|..</code> dashed, hollow triangle</td><td>Realization — implements an interface</td><td><code>ProjectServiceProxy</code> implements <code>IProjectService</code></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<section class="ar">
+<h2 id="patterns-ar">2. شرح الـ patterns</h2>
+
+<p>الـ 4 patterns دي بيكمّلوا بعض في Module 1، وكل واحد بيحل مشكلة حقيقية. ده مهم لأن الـ rubric بيقول إن الـ pattern اللي مش مستخدم فعلاً مالوش درجة.</p>
+
+<h3>Builder <span class="tag creational">Creational</span></h3>
+<p><b>المشكلة:</b> المشروع الجديد مايبقاش صحيح غير لما يكون له اسم و owner، والـ owner يكون member بـ role <code>Owner</code>، ويكون له settings و version أولاني. لو سبت أي حد يعمل <code>new Project()</code> ويملا الـ properties بنفسه، هيطلع مشروع ناقص.</p>
+<p><b>الفكرة:</b> class واحدة بتجمّع المشروع خطوة بخطوة وبتتأكد إن كل حاجة سليمة في <code>Build()</code>. والـ <b>Director</b> بيعرف "الوصفة" بتاعة كل template، وبينادي الـ builder بالترتيب.</p>
+<script type="text/plain" class="code">
+public class ProjectBuilder
+{
+    private string? _name;
+    private string _description = string.Empty;
+    private User? _owner;
+    private ProjectVisibility _visibility = ProjectVisibility.Private;
+    private ProjectSettings _settings = ProjectSettings.Landscape1080;
+    private readonly List<ProjectMember> _members = new();
+
+    public ProjectBuilder WithName(string name) { _name = name; return this; }
+    public ProjectBuilder OwnedBy(User owner) { _owner = owner; return this; }
+    public ProjectBuilder WithSettings(ProjectSettings s) { _settings = s; return this; }
+    // ... WithDescription, WithVisibility, AddMember: same shape
+
+    public Project Build()
+    {
+        if (string.IsNullOrWhiteSpace(_name)) throw new InvalidOperationException("Project needs a name");
+        if (_owner is null) throw new InvalidOperationException("Project needs an owner");
+
+        var project = new Project(_name, _owner, _settings);   // internal ctor: owner becomes Owner member
+        // set description + visibility, add _members
+        // save v1 "Initial" in project.History
+        Reset();
+        return project;
+    }
+}
+
+public class ProjectTemplateDirector
+{
+    public Project Construct(ProjectBuilder builder, ProjectTemplate template,
+                             string name, User owner, ProjectVisibility visibility)
+    {
+        builder.Reset().WithName(name).OwnedBy(owner).WithVisibility(visibility);
+        return template switch
+        {
+            ProjectTemplate.SocialVideo => builder.WithSettings(ProjectSettings.Vertical1080)
+                                                  .WithDescription("Short vertical video for social media")
+                                                  .Build(),
+            ProjectTemplate.Podcast     => builder.WithSettings(ProjectSettings.AudioOnly).Build(),
+            // ...
+            _ => builder.Build()
+        };
+    }
+}
+</script>
+<p><b>الميزة:</b> كل قواعد إنشاء المشروع في مكان واحد، وإضافة template جديد سهلة. <b>العيب:</b> class زيادة لازم تحدّثها كل ما تضيف property جديدة للمشروع.</p>
+
+<h3>Singleton <span class="tag creational">Creational</span></h3>
+<p><b>المشكلة:</b> التطبيق كله محتاج يعرف مين الـ user اللي عامل login دلوقتي، ولازم تكون نسخة واحدة بس من المعلومة دي.</p>
+<script type="text/plain" class="code">
+public sealed class SessionManager
+{
+    private static readonly Lazy<SessionManager> _instance = new(() => new SessionManager());
+    public static SessionManager Instance => _instance.Value;
+
+    private SessionManager() { }   // nobody can call new
+
+    public User? CurrentUser { get; private set; }
+    public bool IsLoggedIn => CurrentUser is not null;
+
+    public void Login(User user) => CurrentUser = user;
+    public void Logout() => CurrentUser = null;
+}
+</script>
+<p><code>Lazy&lt;T&gt;</code> بيخلي الـ object يتعمل أول مرة يتطلب فيها، وبيكون thread-safe من غير ما تكتب <code>lock</code> بإيدك.</p>
+<p><b>الميزة:</b> وصول سهل من أي مكان. <b>العيب:</b> ده global state، فبيصعّب الـ testing. عشان كده خليه pattern إضافي، ماتعتمدش عليه كواحد من الـ patterns الأساسية.</p>
+
+<h3>Proxy <span class="tag structural">Structural</span></h3>
+<p><b>المشكلة:</b> المطلوب "enforce permissions". الـ Reviewer مايعدّلش، والـ Owner بس هو اللي يضيف members. لو حطيت <code>if (role == ...)</code> جوه كل method وكل زرار، هتتكرر في كل حتة وهتنسى واحدة.</p>
+<p><b>الفكرة:</b> class بتعمل implement لنفس الـ interface بتاع الـ service الحقيقية، وبتقف قدامها. بتتأكد من الصلاحية الأول، وبعد كده تمرر الطلب.</p>
+<script type="text/plain" class="code">
+public class ProjectServiceProxy : IProjectService
+{
+    private readonly IProjectService _real;
+    public ProjectServiceProxy(IProjectService real) => _real = real;
+
+    public void Rename(Project project, string newName)
+    {
+        RequireRole(project, "rename this project", ProjectRole.Owner, ProjectRole.Editor);
+        _real.Rename(project, newName);
+    }
+
+    public void AddMember(Project project, string email, ProjectRole role)
+    {
+        RequireRole(project, "add members", ProjectRole.Owner);
+        _real.AddMember(project, email, role);
+    }
+
+    private static User RequireLogin()
+        => SessionManager.Instance.CurrentUser
+           ?? throw new PermissionDeniedException("You must log in first");
+
+    private static void RequireRole(Project project, string action, params ProjectRole[] allowed)
+    {
+        var user = RequireLogin();
+        var role = project.GetRoleOf(user);
+        if (role is null || !allowed.Contains(role.Value))
+            throw new PermissionDeniedException(
+                $"{user.Name} ({role?.ToString() ?? "not a member"}) is not allowed to {action}");
+    }
+}
+</script>
+<div class="note"><b>أهم نقطة:</b> الـ GUI مايعرفش <code>ProjectService</code> خالص، بيتعامل مع <code>IProjectService</code> بس، والـ object اللي بيوصله هو الـ proxy. ولأن الـ methods اللي بتغيّر في <code>Project</code> كلها <code>internal</code>، الـ GUI مايقدرش يعدي على الـ proxy حتى لو حاول.</div>
+<p>الـ Proxy بيستخدم الـ Singleton. لما الـ patterns تشتغل مع بعض، ده دليل إنها متدمجة بجد في المشروع.</p>
+<p><b>الميزة:</b> الصلاحيات في مكان واحد، والـ logic الحقيقي نضيف. <b>العيب:</b> كل method جديدة في الـ interface لازم تتكتب في الـ proxy كمان.</p>
+
+<h3>Memento <span class="tag behavioral">Behavioral</span></h3>
+<p><b>المشكلة:</b> المطلوب "manage editable versions". عايز تاخد snapshot من محتوى المشروع وترجع له بعدين، من غير ما تفتح الـ state بتاعة <code>Project</code> لأي حد بره.</p>
+<ul>
+  <li><b>Originator</b> هو <code>Project</code>: بيعمل الـ snapshot وبيرجّع نفسه منها.</li>
+  <li><b>Memento</b> هو <code>ProjectVersion</code>: snapshot ثابتة (immutable)، والـ state اللي جواها <code>internal</code>.</li>
+  <li><b>Caretaker</b> هو <code>ProjectVersionHistory</code>: بيحتفظ بالـ versions بالترتيب، ومابيبصش جواها.</li>
+</ul>
+<script type="text/plain" class="code">
+public sealed class ProjectVersion                       // Memento
+{
+    public int Number { get; }
+    public string Label { get; }
+    public DateTime CreatedAt { get; } = DateTime.UtcNow;
+    public User CreatedBy { get; }
+
+    internal string Name { get; }                        // captured state: only Core/Module1 can read it
+    internal string Description { get; }
+    internal ProjectSettings Settings { get; }
+
+    internal ProjectVersion(int number, string label, User createdBy,
+                            string name, string description, ProjectSettings settings)
+    { /* assign all */ }
+}
+
+// inside Project (Originator)
+internal ProjectVersion CreateSnapshot(string label, User author)
+    => new(History.NextNumber, label, author, Name, Description, Settings);
+
+internal void Restore(ProjectVersion version)
+{
+    Name = version.Name;
+    Description = version.Description;
+    Settings = version.Settings;
+    UpdatedAt = DateTime.UtcNow;
+}
+
+// inside ProjectService.SaveVersion (asks the originator, gives the memento to the caretaker)
+var version = project.CreateSnapshot(label, SessionManager.Instance.CurrentUser!);
+project.History.Add(version);
+</script>
+<div class="note"><b>ماتخلطش بين Memento و Command:</b> الـ Command، اللي هيتعمل في Module 4 للـ Undo/Redo، بيحفظ <b>العملية نفسها</b>، زي "عملت crop". الـ Memento بيحفظ <b>الحالة كلها</b> في لحظة معينة، زي "ده شكل المشروع في Version 3".</div>
+<p><b>الميزة:</b> الرجوع لأي version من غير ما تكسر الـ encapsulation. <b>العيب:</b> بياخد memory، وكل ما المشروع يكبر بالـ timeline والـ assets، الـ snapshot بتتقل.</p>
+
+<h3>إزاي الأربعة بيشتغلوا مع بعض</h3>
+<ol>
+  <li>أحمد بيعمل login، فالـ <b>Singleton</b> بيحفظه كـ <code>CurrentUser</code>.</li>
+  <li>أحمد بيعمل مشروع من template، فالـ <b>Director</b> بيشغّل الـ <b>Builder</b>، والـ Builder بيحفظ Version 1 كـ <b>Memento</b>.</li>
+  <li>سارة (Reviewer) بتحاول تغيّر الاسم، فالـ <b>Proxy</b> بيرفض.</li>
+  <li>منى (Editor) بتغيّر الاسم والـ Proxy بيسمح، وبعدها بتحفظ Version 2.</li>
+  <li>منى بترجع لـ Version 1، والـ <b>Memento</b> بيرجّع الاسم القديم، والـ versions الاتنين لسه موجودين.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="decisions-ar">3. قرارات التصميم</h2>
+<ul>
+  <li><b>الـ role بتاع الـ user في كل مشروع لوحده.</b> الـ role متخزن في <code>ProjectMember</code> مش في <code>User</code>، فسارة ممكن تبقى Reviewer هنا و Editor في مشروع تاني.</li>
+  <li><b><code>internal</code> بيخلي الـ patterns تشتغل بجد.</b> الـ constructor بتاع <code>Project</code> وكل الـ methods اللي بتغيّر فيه <code>internal</code>. يعني الـ GUI مايقدرش يعمل <code>new Project()</code> ولا يغيّر الاسم من غير ما يعدي على الـ Builder والـ Proxy. عشان <code>Module1</code> يشوفهم، ضيف <code>InternalsVisibleTo</code> في الـ csproj (السطر موجود في <a href="#layout">File layout</a>).</li>
+  <li><b>الـ version بيحفظ المحتوى بس.</b> يعني الاسم والوصف والـ settings، ولما Module 3 يخلص هيتضاف الـ timeline. الـ members والـ visibility مش بيتحفظوا، لأنهم صلاحيات مش محتوى. لو اتحفظوا، الرجوع لـ v1 هيشيل أي حد انضم بعدها.</li>
+  <li><b>الـ visibility قيمتين بس:</b> <code>Private</code> للـ members بس، و <code>Public</code> يعني أي user عامل login يقدر يشوف المشروع من غير ما يعدّل.</li>
+  <li><b><code>ProjectSettings</code> بيخلي الـ templates تفرق عن بعض.</b> فيه العرض والطول والـ frame rate، مثلاً Social Video يبقى 1080×1920. وهيفيد زمايلك في الـ Timeline والـ Export.</li>
+  <li><b><code>Owner</code> محسوب مش متخزن.</b> <code>Owner</code> هو الـ member اللي الـ role بتاعه <code>Owner</code>، فمافيش field تاني ممكن يبقى مختلف عنه.</li>
+  <li><b>الـ Singleton واحد بس، وهو <code>SessionManager</code>.</b> الـ repositories والـ services بتتعمل مرة واحدة في <code>Program.cs</code> وبتتبعت للـ forms.</li>
+  <li><b>الـ patterns لازم تبقى مختلفة على مستوى المشروع كله.</b> اتفقوا على التوزيع قبل ما تبدأوا. التوزيع المقترح للباقي: Composite للـ Timeline، و Command للـ Undo/Redo، و Decorator للـ Effects، و State للـ Review، و Strategy للـ Export presets، و Observer للـ job progress، و Factory Method للـ asset import.</li>
+</ul>
+</section>
+
+<!-- ============================================================ -->
+<h2 id="matrix">4. Pattern matrix</h2>
+<table>
+  <tr><th>Pattern</th><th>Design problem</th><th>Participants</th><th>Usage scenario</th><th>Benefit / trade-off</th></tr>
+  <tr>
+    <td><b>Builder</b><br><span class="tag creational">Creational</span></td>
+    <td>A valid project needs a name, an owner who is also an <code>Owner</code> member, settings, and an initial version. Building it field by field lets half-built projects leak out.</td>
+    <td>Builder: <code>ProjectBuilder</code><br>Director: <code>ProjectTemplateDirector</code><br>Product: <code>Project</code></td>
+    <td>User clicks <i>New Project</i> and picks <i>Social Video</i> → Director drives the Builder → a complete project with v1 is returned.</td>
+    <td>All creation rules in one place; templates are easy to add. / One more class to keep in sync with <code>Project</code>.</td>
+  </tr>
+  <tr>
+    <td><b>Singleton</b><br><span class="tag creational">Creational</span></td>
+    <td>The whole app must agree on one logged-in user.</td>
+    <td><code>SessionManager</code></td>
+    <td>Login form → <code>AccountService.Login</code> → sets <code>SessionManager.Instance.CurrentUser</code>; every service reads it.</td>
+    <td>Single shared session, lazy and thread-safe. / Global state, harder to unit-test.</td>
+  </tr>
+  <tr>
+    <td><b>Proxy</b> (protection)<br><span class="tag structural">Structural</span></td>
+    <td>Every project operation must respect the member's role. Scattering <code>if (role == …)</code> in services and forms is error-prone.</td>
+    <td>Subject: <code>IProjectService</code><br>RealSubject: <code>ProjectService</code><br>Proxy: <code>ProjectServiceProxy</code></td>
+    <td>A Reviewer tries to rename → proxy throws <code>PermissionDeniedException</code> → GUI shows the message; the real service is never called.</td>
+    <td>Permissions in one place, real logic stays clean. / Every new interface method must also be added to the proxy.</td>
+  </tr>
+  <tr>
+    <td><b>Memento</b><br><span class="tag behavioral">Behavioral</span></td>
+    <td>"Editable versions": save the project's content and restore it later without exposing <code>Project</code>'s internals.</td>
+    <td>Originator: <code>Project</code><br>Memento: <code>ProjectVersion</code><br>Caretaker: <code>ProjectVersionHistory</code></td>
+    <td>Editor saves <i>v2 – new title</i>, later restores <i>v1</i> → name, description and settings return to v1.</td>
+    <td>Restore any version without breaking encapsulation. / Snapshots cost memory as the project grows.</td>
+  </tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="layout">5. File layout</h2>
+<script type="text/plain" class="code">
+MediaStudio.Core/                  <- shared domain, referenced by every module
+  Accounts/
+    User.cs                        (move from Projects/class.cs)
+    SessionManager.cs              «Singleton»
+  Projects/
+    ProjectRole.cs                 enum
+    ProjectVisibility.cs           enum
+    ProjectSettings.cs             record
+    ProjectMember.cs               record
+    Project.cs                     «Originator»
+    ProjectVersion.cs              «Memento»
+    ProjectVersionHistory.cs       «Caretaker»
+  PermissionDeniedException.cs
+
+MediaStudio.Module1/               <- Module 1 logic
+  Accounts/
+    UserRepository.cs
+    AccountService.cs
+  Projects/
+    ProjectRepository.cs
+    ProjectTemplate.cs             enum
+    ProjectBuilder.cs              «Builder»
+    ProjectTemplateDirector.cs     «Director»
+    IProjectService.cs             «Subject»
+    ProjectService.cs              «RealSubject»
+    ProjectServiceProxy.cs         «Proxy»
+  SeedData.cs                      demo users + projects
+</script>
+<p>Add this to <code>MediaStudio.Core.csproj</code> so Module 1 can call <code>Project</code>'s internal members (the GUI cannot):</p>
+<script type="text/plain" class="code">
+<ItemGroup>
+  <InternalsVisibleTo Include="MediaStudio.Module1" />
+</ItemGroup>
+</script>
+
+<!-- ============================================================ -->
+<h2 id="classes">6. Classes &amp; responsibilities</h2>
+<h3>Accounts</h3>
+<table>
+  <tr><th>Class</th><th>Responsibility</th></tr>
+  <tr><td><code>User</code></td><td>Id, Name, Email, CreatedAt. Plain data.</td></tr>
+  <tr><td><code>SessionManager</code></td><td>Holds <code>CurrentUser</code>. Private constructor + <code>Lazy&lt;SessionManager&gt;</code>; <code>Login(User)</code>, <code>Logout()</code>, <code>IsLoggedIn</code>.</td></tr>
+  <tr><td><code>UserRepository</code></td><td>In-memory list. <code>Add</code> (rejects duplicate email), <code>FindByEmail</code> (case-insensitive), <code>GetAll</code>.</td></tr>
+  <tr><td><code>AccountService</code></td><td><code>Register(name, email)</code> validates and adds a user; <code>Login(email)</code> finds the user and calls <code>SessionManager.Login</code>; <code>Logout()</code>.</td></tr>
+</table>
+<h3>Project domain</h3>
+<table>
+  <tr><th>Class</th><th>Responsibility</th></tr>
+  <tr><td><code>ProjectRole</code></td><td><code>Owner</code>, <code>Editor</code>, <code>Reviewer</code>, <code>Publisher</code>. Roles are <b>per project</b> (stored on <code>ProjectMember</code>).</td></tr>
+  <tr><td><code>ProjectVisibility</code></td><td><code>Private</code> (members only) · <code>Public</code> (any logged-in user can view, read-only).</td></tr>
+  <tr><td><code>ProjectSettings</code></td><td><code>record (Width, Height, FrameRate)</code> with static presets: <code>Vertical1080 = new(1080, 1920, 30)</code>, <code>Landscape1080 = new(1920, 1080, 30)</code>, <code>AudioOnly = new(0, 0, 0)</code>.</td></tr>
+  <tr><td><code>ProjectMember</code></td><td><code>record (User User, ProjectRole Role, DateTime JoinedAt)</code>. Immutable — changing a role replaces the record.</td></tr>
+  <tr><td><code>Project</code></td><td>The aggregate. Read-only state (<code>Members</code> as <code>IReadOnlyList</code>, <code>Owner</code> computed). Public queries: <code>GetRoleOf</code>, <code>IsMember</code>, <code>CanView</code>. All mutations are <code>internal</code> and update <code>UpdatedAt</code>. Creates and restores mementos.</td></tr>
+  <tr><td><code>ProjectVersion</code></td><td>Immutable snapshot. Public metadata (<code>Number</code>, <code>Label</code>, <code>CreatedAt</code>, <code>CreatedBy</code>); captured state (<code>Name</code>, <code>Description</code>, <code>Settings</code>) and constructor are <code>internal</code>.</td></tr>
+  <tr><td><code>ProjectVersionHistory</code></td><td>Stores versions in order; <code>NextNumber</code>, <code>Latest</code>, <code>Get(number)</code>. Never reads a snapshot's state.</td></tr>
+  <tr><td><code>PermissionDeniedException</code></td><td>Thrown by the proxy; the GUI catches it and shows a message box.</td></tr>
+</table>
+<h3>Creation</h3>
+<table>
+  <tr><th>Class</th><th>Responsibility</th></tr>
+  <tr><td><code>ProjectTemplate</code></td><td><code>Blank</code>, <code>SocialVideo</code>, <code>WebVideo</code>, <code>Podcast</code>.</td></tr>
+  <tr><td><code>ProjectBuilder</code></td><td>Collects name, description, owner, visibility, settings, extra members. <code>Build()</code> validates, calls the internal <code>Project</code> constructor (owner becomes <code>Owner</code>), adds members, saves <b>v1 "Initial"</b>, then resets.</td></tr>
+  <tr><td><code>ProjectTemplateDirector</code></td><td><code>Construct(builder, template, name, owner, visibility)</code> — knows each template's recipe. Later modules can extend recipes (default scenes, export preset).</td></tr>
+</table>
+<h3>Services</h3>
+<table>
+  <tr><th>Class</th><th>Responsibility</th></tr>
+  <tr><td><code>IProjectService</code></td><td>Everything the GUI can do with projects. The GUI only ever holds an <code>IProjectService</code>.</td></tr>
+  <tr><td><code>ProjectService</code></td><td>Real work: Director/Builder to create, repositories to store/find, <code>Project</code>'s internal methods to change state. <b>No permission checks.</b></td></tr>
+  <tr><td><code>ProjectServiceProxy</code></td><td>Same interface. Each method checks login and role, then delegates to <code>_real</code>.</td></tr>
+  <tr><td><code>ProjectRepository</code></td><td>In-memory list. <code>GetVisibleTo(user)</code> = projects where <code>CanView(user)</code> is true.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="rules">7. Business rules</h2>
+<ol>
+  <li>A project always has <b>exactly one</b> <code>Owner</code>. The owner cannot be removed and their role cannot be changed.</li>
+  <li>A user can be a member of a project only once.</li>
+  <li>Project name is required (1–80 characters). Email is required, contains <code>@</code>, and is unique.</li>
+  <li>Version numbers start at 1 and only increase. v1 <i>"Initial"</i> is created by the Builder.</li>
+  <li>Restoring a version changes the current content; it does not delete any version.</li>
+  <li>Every mutation updates <code>UpdatedAt</code>.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="permissions">8. Permission matrix (enforced by <code>ProjectServiceProxy</code>)</h2>
+<table>
+  <tr><th>Operation</th><th>Owner</th><th>Editor</th><th>Reviewer</th><th>Publisher</th><th>Non-member</th></tr>
+  <tr><td>View project</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">only if Public</td></tr>
+  <tr><td>Create project (any logged-in user)</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td></tr>
+  <tr><td>Rename / edit description</td><td class="c">✓</td><td class="c">✓</td><td class="c">✗</td><td class="c">✗</td><td class="c">✗</td></tr>
+  <tr><td>Save / restore version</td><td class="c">✓</td><td class="c">✓</td><td class="c">✗</td><td class="c">✗</td><td class="c">✗</td></tr>
+  <tr><td>Add / remove member, change role</td><td class="c">✓</td><td class="c">✗</td><td class="c">✗</td><td class="c">✗</td><td class="c">✗</td></tr>
+  <tr><td>Change visibility</td><td class="c">✓</td><td class="c">✗</td><td class="c">✗</td><td class="c">✗</td><td class="c">✗</td></tr>
+  <tr><td>Delete project</td><td class="c">✓</td><td class="c">✗</td><td class="c">✗</td><td class="c">✗</td><td class="c">✗</td></tr>
+</table>
+<p>Review (approve/reject) and Publish rights are added by Module 5 using the same <code>GetRoleOf</code> + proxy approach.</p>
+
+<!-- ============================================================ -->
+<h2 id="wiring">9. Wiring (composition root, in the GUI's <code>Program.cs</code>)</h2>
+<script type="text/plain" class="code">
+var users = new UserRepository();
+var projects = new ProjectRepository();
+SeedData.Load(users, projects);
+
+var accounts = new AccountService(users);
+IProjectService projectService =
+    new ProjectServiceProxy(new ProjectService(projects, users, new ProjectTemplateDirector()));
+
+// forms receive `accounts` and `projectService` — never `ProjectService` directly
+</script>
+<p>Only <code>SessionManager</code> is a Singleton. Repositories and services are created once here and passed in.</p>
+
+<!-- ============================================================ -->
+<h2 id="scenario">10. Runnable scenario (demo script)</h2>
+<p>Seed users: <b>Ahmed</b> (will own the project), <b>Mona</b> (Editor), <b>Sara</b> (Reviewer), <b>Omar</b> (Publisher), <b>Karim</b> (no role).</p>
+<ol>
+  <li><b>Singleton</b> — log in as Ahmed → header shows "Ahmed".</li>
+  <li><b>Builder + Director</b> — New Project → <i>Social Video</i>, name "Summer Promo" → 1080×1920@30, Ahmed is Owner, history shows <i>v1 Initial</i>.</li>
+  <li>Ahmed adds Mona (Editor), Sara (Reviewer), Omar (Publisher).</li>
+  <li><b>Proxy</b> — log in as Sara → rename → <i>"Sara (Reviewer) is not allowed to rename this project"</i>. Nothing changes.</li>
+  <li>Log in as Mona → rename to "Summer Promo 2026" → allowed. Save version <i>v2 "new title"</i>.</li>
+  <li><b>Memento</b> — restore <i>v1</i> → name returns to "Summer Promo"; v1 and v2 are both still in the history.</li>
+  <li>Log in as Karim → project is hidden while Private; Ahmed sets it Public → Karim can open it read-only, and any edit is blocked by the proxy.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="order">11. Implementation order</h2>
+<ol>
+  <li>Enums and records: <code>ProjectRole</code> (add <code>Owner</code>), <code>ProjectVisibility</code>, <code>ProjectSettings</code>, <code>ProjectMember</code>.</li>
+  <li>Move <code>User</code> to <code>Core/Accounts/User.cs</code>; write <code>SessionManager</code>; add <code>PermissionDeniedException</code>.</li>
+  <li><code>ProjectVersion</code>, <code>ProjectVersionHistory</code>, then <code>Project</code> (+ <code>InternalsVisibleTo</code>).</li>
+  <li><code>ProjectBuilder</code>, <code>ProjectTemplate</code>, <code>ProjectTemplateDirector</code>.</li>
+  <li><code>UserRepository</code>, <code>ProjectRepository</code>, <code>AccountService</code>.</li>
+  <li><code>IProjectService</code>, <code>ProjectService</code>, <code>ProjectServiceProxy</code>.</li>
+  <li><code>SeedData</code>, then run the scenario above (console first, then the GUI).</li>
+  <li>GUI: Login/Register form → Projects dashboard → Project workspace (details, members grid, versions list).</li>
+</ol>
+
+</main>
+
+<script>
+  // Turn every <script type="text/plain" class="code"> into a <pre> (keeps C# generics unescaped in the source)
+  document.querySelectorAll('script.code').forEach(function (s) {
+    var pre = document.createElement('pre');
+    pre.textContent = s.textContent.replace(/^\n/, '').replace(/\s+$/, '');
+    s.replaceWith(pre);
+  });
+
+  // Diagram zoom
+  var scale = 1;
+  function applyZoom() {
+    var svg = document.querySelector('#diagram-out svg');
+    if (!svg) return;
+    var base = svg.dataset.baseWidth || svg.getBoundingClientRect().width;
+    svg.dataset.baseWidth = base;
+    svg.style.width = (base * scale) + 'px';
+    svg.style.height = 'auto';
+  }
+  document.querySelectorAll('.zoom button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var z = b.dataset.z;
+      scale = z === '+' ? scale * 1.25 : z === '-' ? scale / 1.25 : 1;
+      applyZoom();
+    });
+  });
+</script>
+<script type="module">
+  const out = document.getElementById('diagram-out');
+  try {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs');
+    mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict',
+                         class: { useMaxWidth: false } });
+    const src = document.getElementById('diagram-src').textContent;
+    const { svg } = await mermaid.render('module1-class-diagram', src);
+    out.innerHTML = svg;
+  } catch (e) {
+    out.textContent = 'Could not render the diagram.';
+    document.getElementById('diagram-error').textContent =
+      'Error: ' + (e && e.message ? e.message : e) + ' — check your internet connection, or paste the diagram source into https://mermaid.live';
+  }
+</script>
+</body>
+</html>
