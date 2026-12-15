@@ -1,21 +1,19 @@
 ﻿using System;
-using MediaStudio.Module3.Composite;
-using MediaStudio.Module3.Iterators;
+using MediaStudio.Module3.Flyweight;
 
-var scene = new Scene("Main Scene");
-var track = new Track("Video Track");
-var layer = new Layer("Background Layer");
+var factory = new ClipStyleFactory();
 
-layer.Add(new Clip("Intro Video"));
-layer.Add(new Clip("Background Image"));
-track.Add(layer);
-scene.Add(track);
+var style1 = factory.GetStyle("MP4", "1080p");
+var style2 = factory.GetStyle("MP4", "1080p");
+var style3 = factory.GetStyle("MOV", "4K");
 
-ITimelineIterator iterator = new TimelineClipIterator(scene);
+Console.WriteLine("Style 1:");
+style1.Display();
 
-Console.WriteLine("Clips in Timeline:");
+Console.WriteLine("Style 2:");
+style2.Display();
 
-while (iterator.HasNext())
-{
-    Console.WriteLine(iterator.Next().Name);
-}
+Console.WriteLine("Style 3:");
+style3.Display();
+
+Console.WriteLine($"Style 1 and Style 2 are the same object: {ReferenceEquals(style1, style2)}");

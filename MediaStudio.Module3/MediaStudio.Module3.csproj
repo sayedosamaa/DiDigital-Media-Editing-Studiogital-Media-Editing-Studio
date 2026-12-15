@@ -10,8 +10,4 @@
     <ProjectReference Include="..\MediaStudio.Core\MediaStudio.Core.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Flyweight\" />
-  </ItemGroup>
-
 </Project>
