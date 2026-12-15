@@ -1,4 +1,5 @@
 using MediaStudio.Core.Accounts;
+using MediaStudio.Core.Assets;
 
 namespace MediaStudio.Core.Projects;
 
@@ -12,6 +13,7 @@ public class Project
     public const int MaxNameLength = 80;
 
     private readonly List<ProjectMember> _members = new();
+    private readonly List<IAsset> _assets = new();
 
     internal Project(string name, User owner, ProjectSettings settings)
     {
@@ -42,6 +44,9 @@ public class Project
     public User Owner => _members.First(m => m.Role == ProjectRole.Owner).User;
 
     public ProjectVersionHistory History { get; } = new();
+
+    /// <summary>Imported media (Module 2). Modules 3, 4 and 6 read assets from here.</summary>
+    public IReadOnlyList<IAsset> Assets => _assets.AsReadOnly();
 
     // ----- Queries -----
 
@@ -103,6 +108,25 @@ public class Project
             throw new InvalidOperationException("The owner's role cannot be changed");
 
         _members[index] = _members[index] with { Role = role };
+        Touch();
+    }
+
+    internal void AddAsset(IAsset asset)
+    {
+        ArgumentNullException.ThrowIfNull(asset);
+        if (_assets.Any(a => a.Id == asset.Id))
+            throw new InvalidOperationException($"'{asset.Name}' is already in this project");
+
+        _assets.Add(asset);
+        Touch();
+    }
+
+    internal void RemoveAsset(Guid assetId)
+    {
+        var asset = _assets.FirstOrDefault(a => a.Id == assetId)
+                    ?? throw new InvalidOperationException("That asset is not in this project");
+
+        _assets.Remove(asset);
         Touch();
     }
 

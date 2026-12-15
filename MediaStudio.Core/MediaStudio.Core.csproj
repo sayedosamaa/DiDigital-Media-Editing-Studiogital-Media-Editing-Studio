@@ -10,7 +10,8 @@
        usable by Module 1's Builder and Service, but not by the GUI. -->
   <ItemGroup>
     <InternalsVisibleTo Include="MediaStudio.Module1" />
-	  <InternalsVisibleTo Include="MediaStudio.Module3" />
+    <InternalsVisibleTo Include="MediaStudio.Module2" />
+    <InternalsVisibleTo Include="MediaStudio.Module3" />
   </ItemGroup>
 
 </Project>
