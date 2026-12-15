@@ -10,6 +10,8 @@ namespace MediaStudio.Module3.Composite
 
         public string Name { get; }
 
+        public IReadOnlyList<ITimelineItem> Children => _items;
+
         public Layer(string name)
         {
             Name = name;
