@@ -2,6 +2,7 @@ using MediaStudio.Core.Accounts;
 using MediaStudio.Core.Projects;
 using MediaStudio.Module1.Accounts;
 using MediaStudio.Module1.Projects;
+using MediaStudio.Module3.Composite;
 
 namespace MediaStudio.App.Forms;
 
@@ -71,6 +72,7 @@ internal sealed class ProjectWorkspaceForm : Form
         tabs.TabPages.Add(Page("Details", BuildDetailsTab()));
         tabs.TabPages.Add(Page("Members", BuildMembersTab()));
         tabs.TabPages.Add(Page("Versions", BuildVersionsTab()));
+        tabs.TabPages.Add(Page("Timeline", BuildTimelineTab()));
 
         Controls.Add(Ui.Page(header, Ui.Column(_banner, tabs, _status)));
 
@@ -339,5 +341,29 @@ internal sealed class ProjectWorkspaceForm : Form
             { Tag = version });
         }
         _versions.EndUpdate();
+    }
+    private Control BuildTimelineTab()
+    {
+        var scene = new Scene("Main Scene");
+
+        var track = new MediaStudio.Module3.Composite.Track("Video Track");
+
+        var layer = new Layer("Background Layer");
+        layer.Add(new Clip("Intro Video"));
+        layer.Add(new Clip("Background Image"));
+
+        track.Add(layer);
+        scene.Add(track);
+
+        var timeline = new TimelineControlForm(scene)
+        {
+            TopLevel = false,
+            FormBorderStyle = FormBorderStyle.None,
+            Dock = DockStyle.Fill
+        };
+
+        timeline.Show();
+
+        return timeline;
     }
 }

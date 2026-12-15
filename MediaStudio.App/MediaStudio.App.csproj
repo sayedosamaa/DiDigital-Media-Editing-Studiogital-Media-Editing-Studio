@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MediaStudio.Module1\MediaStudio.Module1.csproj" />
+    <ProjectReference Include="..\MediaStudio.Module3\MediaStudio.Module3.csproj" />
   </ItemGroup>
 
 </Project>
