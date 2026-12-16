@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MediaStudio.Core\MediaStudio.Core.csproj" />
+    <ProjectReference Include="..\MediaStudio.Module3\MediaStudio.Module3.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Editing\" />
+    <Folder Include="Commands\" />
+    <Folder Include="Effects\" />
+  </ItemGroup>
+
+</Project>
