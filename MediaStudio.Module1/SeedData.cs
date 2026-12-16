@@ -14,8 +14,8 @@ public static class SeedData
     {
         var ahmed = AddUser(users, "Ahmed", "ahmed@studio.test");
         var mona = AddUser(users, "Mona", "mona@studio.test");
-        AddUser(users, "Sara", "sara@studio.test");
-        AddUser(users, "Omar", "omar@studio.test");
+        var sara = AddUser(users, "Sara", "sara@studio.test");
+        var omar = AddUser(users, "Omar", "omar@studio.test");
         AddUser(users, "Karim", "karim@studio.test");
 
         var podcast = new ProjectBuilder()
@@ -25,6 +25,8 @@ public static class SeedData
             .WithSettings(ProjectSettings.AudioOnly)
             .WithVisibility(ProjectVisibility.Public)
             .AddMember(ahmed, ProjectRole.Editor)
+            .AddMember(sara, ProjectRole.Reviewer)   // Module 5 demo: review
+            .AddMember(omar, ProjectRole.Publisher)  // Module 5 demo: publish
             .Build();
 
         projects.Add(podcast);
