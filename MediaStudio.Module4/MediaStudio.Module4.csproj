@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net9.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<!-- Module 4 edits the clips of Module 3's timeline (Clip / ITimelineItem). -->
+	<ItemGroup>
+		<ProjectReference Include="..\MediaStudio.Module3\MediaStudio.Module3.csproj" />
+	</ItemGroup>
+
+</Project>
