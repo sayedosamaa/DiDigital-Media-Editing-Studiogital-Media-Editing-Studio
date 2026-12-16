@@ -49,9 +49,8 @@ only counts once, so check this table before picking one and add yours when you 
 | Memento | Behavioral | 1 | `Project` / `ProjectVersion` / `ProjectVersionHistory` |
 | *Suggested:* Factory Method | Creational | 2 | one importer per asset type (image, audio, video, text) |
 | *Suggested:* Composite | Structural | 3 | scenes → tracks → layers → clips tree |
-| Command | Behavioral | 4 | `ICommand`, `ClipCommand` + Crop/Rotate/Volume/TextOverlay/ApplyEffect commands, `CommandHistory` |
-| Decorator | Structural | 4 | `IEffect`, `PlainClip`, `EffectDecorator` + Brightness/Blur/Grayscale/Fade |
-| Memento (also used by 1) | Behavioral | 4 | `EditableClip` / `ClipMemento` / `ClipCommand` (undo) |
+| *Suggested:* Command | Behavioral | 4 | each edit is a command → undo/redo |
+| *Suggested:* Decorator | Structural | 4 | stack effects on a clip |
 | *Suggested:* State | Behavioral | 5 | Draft → In review → Approved/Rejected → Published |
 | *Suggested:* Strategy | Behavioral | 6 | one export preset per strategy (social, web, archive) |
 | *Suggested:* Observer | Behavioral | 6 | export job progress → GUI |
