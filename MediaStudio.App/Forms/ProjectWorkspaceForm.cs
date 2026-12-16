@@ -52,7 +52,7 @@ internal sealed class ProjectWorkspaceForm : Form
     // Versions
     private readonly ListView _versions = Ui.Table(("Version", 80), ("Label", 260), ("Saved by", 120), ("Saved at", 160));
     private readonly TextBox _versionLabel = new() { Width = 260, PlaceholderText = "Label, e.g. new title" };
-
+    private readonly Scene _scene = BuildSampleScene();
     public ProjectWorkspaceForm(Project project, IProjectService service, AccountService accounts)
     {
         _project = project;
@@ -73,6 +73,8 @@ internal sealed class ProjectWorkspaceForm : Form
         tabs.TabPages.Add(Page("Members", BuildMembersTab()));
         tabs.TabPages.Add(Page("Versions", BuildVersionsTab()));
         tabs.TabPages.Add(Page("Timeline", BuildTimelineTab()));
+        tabs.TabPages.Add(Page("Editor", new ClipEditorControl(_project, _scene)));
+
 
         Controls.Add(Ui.Page(header, Ui.Column(_banner, tabs, _status)));
 
@@ -342,7 +344,8 @@ internal sealed class ProjectWorkspaceForm : Form
         }
         _versions.EndUpdate();
     }
-    private Control BuildTimelineTab()
+
+    private static Scene BuildSampleScene()
     {
         var scene = new Scene("Main Scene");
 
@@ -355,7 +358,12 @@ internal sealed class ProjectWorkspaceForm : Form
         track.Add(layer);
         scene.Add(track);
 
-        var timeline = new TimelineControlForm(scene)
+        return scene;
+    }
+
+    private Control BuildTimelineTab()
+    {
+        var timeline = new TimelineControlForm(_scene)
         {
             TopLevel = false,
             FormBorderStyle = FormBorderStyle.None,
@@ -366,4 +374,6 @@ internal sealed class ProjectWorkspaceForm : Form
 
         return timeline;
     }
+
+
 }
