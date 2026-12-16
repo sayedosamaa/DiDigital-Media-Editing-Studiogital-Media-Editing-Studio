@@ -1,5 +1,4 @@
-﻿
-using MediaStudio.Core.Assets;
+﻿using MediaStudio.Core.Assets;
 using MediaStudio.Module2.Validation;
 
 namespace MediaStudio.Module2.Importers;
@@ -14,27 +13,29 @@ public class ImporterFactory
         new TextMediaFactory()
     };
 
-    private readonly AssetValidator _validator = new();
-
-    public IImporter GetImporter(string filePath)
+    /// <summary>Finds the media family (image, audio, video or text) that handles this file.</summary>
+    public IMediaFactory GetFactory(string filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath))
             throw new ArgumentException("File path is required.");
 
-        var importer = _factories
-            .Select(factory => factory.CreateImporter())
-            .FirstOrDefault(item => item.CanImport(filePath));
-
-        return importer ?? throw new NotSupportedException(
-            $"File type '{Path.GetExtension(filePath)}' is not supported.");
+        return _factories.FirstOrDefault(factory => factory.Supports(filePath))
+               ?? throw new NotSupportedException(
+                   $"File type '{Path.GetExtension(filePath)}' is not supported.");
     }
+
+    public IImporter GetImporter(string filePath)
+        => GetFactory(filePath).CreateImporter();
 
     public IAsset ImportFile(string filePath)
     {
-        if (!_validator.Validate(filePath))
-            throw new InvalidOperationException(
-                "The file is invalid, empty, missing, or exceeds the size limit.");
+        var factory = GetFactory(filePath);
 
-        return GetImporter(filePath).Import(filePath);
+        // The validator of the SAME family checks the file first.
+        ValidationResult result = factory.CreateValidator().Validate(filePath);
+        if (!result.IsValid)
+            throw new InvalidOperationException(result.ToString());
+
+        return factory.CreateImporter().Import(filePath);
     }
 }
