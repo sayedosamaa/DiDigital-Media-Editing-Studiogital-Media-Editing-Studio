@@ -1,21 +1,37 @@
-﻿
-namespace MediaStudio.Module2.Validation;
+﻿namespace MediaStudio.Module2.Validation;
 
-public class AssetValidator
+/// <summary>
+/// Shared checks (exists, not empty, size limit, allowed extension).
+/// Each media type supplies its own allowed extensions.
+/// </summary>
+public abstract class AssetValidator : IAssetValidator
 {
-    private const long MaxFileSize = 500 * 1024 * 1024;
+    public const long MaxFileSize = 500L * 1024 * 1024;
 
-    public bool Validate(string filePath)
+    protected abstract string MediaName { get; }
+
+    protected abstract IReadOnlyCollection<string> AllowedExtensions { get; }
+
+    public ValidationResult Validate(string filePath)
     {
+        var errors = new List<string>();
+
         if (string.IsNullOrWhiteSpace(filePath))
-            return false;
+            return ValidationResult.Fail(new[] { "File path is required." });
 
         if (!File.Exists(filePath))
-            return false;
+            return ValidationResult.Fail(new[] { $"File not found: {filePath}" });
 
-        var fileInfo = new FileInfo(filePath);
+        var extension = Path.GetExtension(filePath);
+        if (!AllowedExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+            errors.Add($"'{extension}' is not a supported {MediaName} format ({string.Join(", ", AllowedExtensions)}).");
 
-        return fileInfo.Length > 0 &&
-               fileInfo.Length <= MaxFileSize;
+        var length = new FileInfo(filePath).Length;
+        if (length == 0)
+            errors.Add("File is empty.");
+        else if (length > MaxFileSize)
+            errors.Add($"File is too large ({length / (1024 * 1024)} MB). The limit is {MaxFileSize / (1024 * 1024)} MB.");
+
+        return errors.Count == 0 ? ValidationResult.Ok() : ValidationResult.Fail(errors);
     }
 }

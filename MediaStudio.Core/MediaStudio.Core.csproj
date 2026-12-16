@@ -1,17 +1,17 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-  </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>net9.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
 
-  <!-- Project's internal members (constructor, changes, memento state) are
+	<!-- Project's internal members (constructor, changes, memento state) are
        usable by Module 1's Builder and Service, but not by the GUI. -->
-  <ItemGroup>
-    <InternalsVisibleTo Include="MediaStudio.Module1" />
-    <InternalsVisibleTo Include="MediaStudio.Module2" />
-    <InternalsVisibleTo Include="MediaStudio.Module3" />
-  </ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="MediaStudio.Module1" />
+		<InternalsVisibleTo Include="MediaStudio.Module2" />
+		<InternalsVisibleTo Include="MediaStudio.Module3" />
+	</ItemGroup>
 
 </Project>
