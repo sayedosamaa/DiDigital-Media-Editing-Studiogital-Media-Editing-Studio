@@ -4,11 +4,12 @@ using MediaStudio.Module1.Accounts;
 using MediaStudio.Module1.Projects;
 using MediaStudio.Module2.Services;
 using MediaStudio.Module3.Composite;
+using MediaStudio.Module5.Services;
 
 namespace MediaStudio.App.Forms;
 
 /// <summary>
-/// One project's workspace: details, members, versions, assets and timeline.
+/// One project's workspace: details, members, versions, assets, timeline and review.
 /// Every button goes through IProjectService (the permission proxy), so buttons stay
 /// enabled for every role and the proxy decides what is allowed.
 /// </summary>
@@ -18,6 +19,7 @@ internal sealed class ProjectWorkspaceForm : Form
     private readonly IProjectService _service;
     private readonly AccountService _accounts;
     private readonly IAssetService _assets;
+    private readonly IReviewService _reviews;
 
     private readonly Label _title;
     private readonly Label _subtitle;
@@ -55,12 +57,13 @@ internal sealed class ProjectWorkspaceForm : Form
     private readonly ListView _versions = Ui.Table(("Version", 80), ("Label", 260), ("Saved by", 120), ("Saved at", 160));
     private readonly TextBox _versionLabel = new() { Width = 260, PlaceholderText = "Label, e.g. new title" };
 
-    public ProjectWorkspaceForm(Project project, IProjectService service, AccountService accounts, IAssetService assets)
+    public ProjectWorkspaceForm(Project project, IProjectService service, AccountService accounts, IAssetService assets, IReviewService reviews)
     {
         _project = project;
         _service = service;
         _accounts = accounts;
         _assets = assets;
+        _reviews = reviews;
 
         Ui.ApplyFormDefaults(this, "Media Studio", new Size(960, 620));
         StartPosition = FormStartPosition.CenterParent;
@@ -77,6 +80,7 @@ internal sealed class ProjectWorkspaceForm : Form
         tabs.TabPages.Add(Page("Versions", BuildVersionsTab()));
         tabs.TabPages.Add(Page("Assets", new AssetsPanel(_project, _assets)));
         tabs.TabPages.Add(Page("Timeline", BuildTimelineTab()));
+        tabs.TabPages.Add(Page("Review", new ReviewPanel(_project, _reviews)));
 
         Controls.Add(Ui.Page(header, Ui.Column(_banner, tabs, _status)));
 
@@ -371,4 +375,4 @@ internal sealed class ProjectWorkspaceForm : Form
 
         return timeline;
     }
-}
+}
