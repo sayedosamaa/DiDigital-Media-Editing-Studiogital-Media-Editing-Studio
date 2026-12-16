@@ -19,6 +19,9 @@ internal sealed class ProjectWorkspaceForm : Form
     private readonly AccountService _accounts;
     private readonly IAssetService _assets;
 
+    // Module 3's timeline, shared by the Timeline tab and the Editing tab (Module 4).
+    private readonly Scene _scene = BuildDemoScene();
+
     private readonly Label _title;
     private readonly Label _subtitle;
     private readonly Label _banner = new()
@@ -77,6 +80,7 @@ internal sealed class ProjectWorkspaceForm : Form
         tabs.TabPages.Add(Page("Versions", BuildVersionsTab()));
         tabs.TabPages.Add(Page("Assets", new AssetsPanel(_project, _assets)));
         tabs.TabPages.Add(Page("Timeline", BuildTimelineTab()));
+        tabs.TabPages.Add(Page("Editing", new EditingPanel(_scene, _project.Settings.Width, _project.Settings.Height)));
 
         Controls.Add(Ui.Page(header, Ui.Column(_banner, tabs, _status)));
 
@@ -347,7 +351,7 @@ internal sealed class ProjectWorkspaceForm : Form
         _versions.EndUpdate();
     }
 
-    private Control BuildTimelineTab()
+    private static Scene BuildDemoScene()
     {
         var scene = new Scene("Main Scene");
 
@@ -360,7 +364,12 @@ internal sealed class ProjectWorkspaceForm : Form
         track.Add(layer);
         scene.Add(track);
 
-        var timeline = new TimelineControlForm(scene)
+        return scene;
+    }
+
+    private Control BuildTimelineTab()
+    {
+        var timeline = new TimelineControlForm(_scene)
         {
             TopLevel = false,
             FormBorderStyle = FormBorderStyle.None,
@@ -371,4 +380,4 @@ internal sealed class ProjectWorkspaceForm : Form
 
         return timeline;
     }
-}
+}
