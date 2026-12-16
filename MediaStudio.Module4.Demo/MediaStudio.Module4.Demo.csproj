@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\MediaStudio.Module1\MediaStudio.Module1.csproj" />
     <ProjectReference Include="..\MediaStudio.Module4\MediaStudio.Module4.csproj" />
   </ItemGroup>
 

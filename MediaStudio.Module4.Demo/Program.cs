@@ -1,4 +1,8 @@
-﻿using MediaStudio.Module3.Composite;
+﻿using MediaStudio.Core;
+using MediaStudio.Core.Accounts;
+using MediaStudio.Core.Projects;
+using MediaStudio.Module1.Projects;
+using MediaStudio.Module3.Composite;
 using MediaStudio.Module4.Commands;
 using MediaStudio.Module4.Editing;
 using MediaStudio.Module4.Effects;
@@ -71,6 +75,69 @@ history.Redo();
 Show("Redo -> Fade is back");
 
 Console.WriteLine($"Original clip on the timeline is untouched: \"{intro.Clip.Name}\"");
+Console.WriteLine();
+
+Console.WriteLine("########## EditingService: timeline + permissions ##########");
+Console.WriteLine();
+
+// The same timeline the app builds (Module 3 Composite): Scene -> Track -> Layer -> Clips
+var scene = new Scene("Main Scene");
+var track = new Track("Video Track");
+var layer = new Layer("Background Layer");
+layer.Add(new Clip("Intro Video"));
+layer.Add(new Clip("Background Image"));
+track.Add(layer);
+scene.Add(track);
+
+// A project (Module 1 Builder) with an owner and a reviewer
+var sara = new User { Name = "Sara", Email = "sara@studio.com" };
+var omar = new User { Name = "Omar", Email = "omar@studio.com" };
+var project = new ProjectBuilder()
+    .WithName("Summer Campaign")
+    .OwnedBy(sara)
+    .AddMember(omar, ProjectRole.Reviewer)
+    .Build();
+
+var editing = new EditingService(project);
+var clips = editing.GetClips(scene);
+Console.WriteLine($"Clips found on the timeline: {string.Join(", ", clips)}");
+
+SessionManager.Instance.Login(sara);
+Console.WriteLine($"Sara (Owner) can edit? {editing.CanEdit}");
+editing.Apply(new RotateCommand(clips[0]));
+editing.Apply(new AddEffectCommand(clips[0], "Grayscale"));
+Console.WriteLine($"   {clips[0].Render()}");
+
+var sameClip = editing.GetClip(clips[0].Clip);
+Console.WriteLine($"Asking again for the same clip gives the same edits? {ReferenceEquals(sameClip, clips[0])}");
+Console.WriteLine();
+
+SessionManager.Instance.Login(omar);
+Console.WriteLine($"Omar (Reviewer) can edit? {editing.CanEdit}");
+try
+{
+    editing.Apply(new VolumeCommand(clips[0], 10));
+}
+catch (PermissionDeniedException ex)
+{
+    Console.WriteLine($"!! Denied: {ex.Message}");
+}
+try
+{
+    editing.Undo();
+}
+catch (PermissionDeniedException ex)
+{
+    Console.WriteLine($"!! Undo denied too: {ex.Message}");
+}
+Console.WriteLine($"   {clips[0].Render()}   (nothing changed)");
+Console.WriteLine();
+
+SessionManager.Instance.Login(sara);
+editing.Undo();
+Console.WriteLine($"Sara undoes the Grayscale: {clips[0].Render()}");
+Console.WriteLine($"   Undo : [{string.Join(", ", editing.UndoItems)}]");
+Console.WriteLine($"   Redo : [{string.Join(", ", editing.RedoItems)}]");
 Console.WriteLine();
 
 void Show(string step)
