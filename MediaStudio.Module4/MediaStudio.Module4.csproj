@@ -11,8 +11,4 @@
     <ProjectReference Include="..\MediaStudio.Module3\MediaStudio.Module3.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Effects\" />
-  </ItemGroup>
-
 </Project>
