@@ -4,37 +4,50 @@ using MediaStudio.Module4.Editing;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-var clip = new EditableClip(new Clip("Intro Video"));
+var intro = new EditableClip(new Clip("Intro Video"));
+var music = new EditableClip(new Clip("Background Music"));
 var history = new CommandHistory();
 
+Console.WriteLine("########## Command pattern: edits with undo/redo ##########");
+Console.WriteLine();
 Show("Start");
 
-history.Execute(new RotateCommand(clip));
-Show("Rotate right");
-
-history.Execute(new RotateCommand(clip));
-Show("Rotate right again");
+history.Execute(new CropCommand(intro, "9:16"));
+history.Execute(new RotateCommand(intro));
+history.Execute(new VolumeCommand(music, 40));
+history.Execute(new TextOverlayCommand(intro, "Summer Sale"));
+Show("4 edits on 2 clips: crop, rotate, volume, text");
 
 history.Undo();
-Show("Undo");
+Show("Undo -> the text goes (it was the last edit)");
+
+history.Undo();
+Show("Undo -> music volume back to 100%, crop and rotate stay");
 
 history.Redo();
-Show("Redo");
+Show("Redo -> music volume 40% again");
 
-history.Undo();
-history.Undo();
-Show("Undo twice");
+try
+{
+    history.Execute(new VolumeCommand(intro, 150));
+}
+catch (ArgumentException ex)
+{
+    Console.WriteLine($"!! Rejected: {ex.Message}");
+    Console.WriteLine();
+}
+Show("After the rejected edit -> nothing changed, nothing recorded");
 
-Console.WriteLine($"Undo with empty history worked? {history.Undo()}");
-Console.WriteLine();
-
-history.Execute(new RotateCommand(clip, -90));
-Show("New edit: rotate left (redo stack is cleared)");
+while (history.Undo())
+{
+}
+Show("Undo everything -> both clips are back to the original");
 
 void Show(string step)
 {
     Console.WriteLine($"== {step}");
-    Console.WriteLine($"   Clip : {clip.Render()}");
+    Console.WriteLine($"   {intro.Render()}");
+    Console.WriteLine($"   {music.Render()}");
     Console.WriteLine($"   Undo : [{string.Join(", ", history.UndoItems)}]");
     Console.WriteLine($"   Redo : [{string.Join(", ", history.RedoItems)}]");
     Console.WriteLine();
