@@ -1,16 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0-windows</TargetFramework>
-    <UseWindowsForms>true</UseWindowsForms>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-  </PropertyGroup>
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net9.0-windows</TargetFramework>
+		<UseWindowsForms>true</UseWindowsForms>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\MediaStudio.Module1\MediaStudio.Module1.csproj" />
-    <ProjectReference Include="..\MediaStudio.Module3\MediaStudio.Module3.csproj" />
-  </ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\MediaStudio.Module1\MediaStudio.Module1.csproj" />
+		<ProjectReference Include="..\MediaStudio.Module2\MediaStudio.Module2.csproj" />
+		<ProjectReference Include="..\MediaStudio.Module3\MediaStudio.Module3.csproj" />
+	</ItemGroup>
 
 </Project>

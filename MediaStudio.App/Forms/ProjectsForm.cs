@@ -2,6 +2,7 @@ using MediaStudio.Core.Accounts;
 using MediaStudio.Core.Projects;
 using MediaStudio.Module1.Accounts;
 using MediaStudio.Module1.Projects;
+using MediaStudio.Module2.Services;
 
 namespace MediaStudio.App.Forms;
 
@@ -12,16 +13,18 @@ internal sealed class ProjectsForm : Form
 {
     private readonly AccountService _accounts;
     private readonly IProjectService _projects;
+    private readonly IAssetService _assets;
 
     private readonly ListView _list = Ui.Table(
         ("Project", 220), ("Owner", 100), ("Your role", 190), ("Visibility", 90),
         ("Format", 170), ("Versions", 75), ("Last updated", 140));
     private readonly Label _summary = Ui.Hint("");
 
-    public ProjectsForm(AccountService accounts, IProjectService projects)
+    public ProjectsForm(AccountService accounts, IProjectService projects, IAssetService assets)
     {
         _accounts = accounts;
         _projects = projects;
+        _assets = assets;
 
         var user = SessionManager.Instance.CurrentUser!;
         Ui.ApplyFormDefaults(this, "Media Studio - Projects", new Size(1060, 600));
@@ -111,7 +114,7 @@ internal sealed class ProjectsForm : Form
 
     private void Open(Project project)
     {
-        using var workspace = new ProjectWorkspaceForm(project, _projects, _accounts);
+        using var workspace = new ProjectWorkspaceForm(project, _projects, _accounts, _assets);
         workspace.ShowDialog(this);
         LoadProjects(project);
     }
