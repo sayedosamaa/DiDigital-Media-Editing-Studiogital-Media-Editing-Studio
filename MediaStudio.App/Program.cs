@@ -2,6 +2,8 @@ using MediaStudio.App.Forms;
 using MediaStudio.Module1;
 using MediaStudio.Module1.Accounts;
 using MediaStudio.Module1.Projects;
+using MediaStudio.Module2.Importers;
+using MediaStudio.Module2.Services;
 
 namespace MediaStudio.App;
 
@@ -26,13 +28,16 @@ internal static class Program
         IProjectService projectService =
             new ProjectServiceProxy(new ProjectService(projects, users, new ProjectTemplateDirector()));
 
+        // Module 2: importing assets into a project.
+        IAssetService assetService = new AssetService(new ImporterFactory());
+
         while (true)
         {
             using var login = new LoginForm(accounts);
             if (login.ShowDialog() != DialogResult.OK)
                 return;
 
-            using var main = new ProjectsForm(accounts, projectService);
+            using var main = new ProjectsForm(accounts, projectService, assetService);
             main.ShowDialog();
             if (!main.LoggedOut)
                 return;

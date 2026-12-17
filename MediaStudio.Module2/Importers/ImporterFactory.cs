@@ -34,7 +34,7 @@ public class ImporterFactory
         // The validator of the SAME family checks the file first.
         ValidationResult result = factory.CreateValidator().Validate(filePath);
         if (!result.IsValid)
-            throw new InvalidOperationException(result.ToString());
+            throw new AssetValidationException(result);
 
         return factory.CreateImporter().Import(filePath);
     }
