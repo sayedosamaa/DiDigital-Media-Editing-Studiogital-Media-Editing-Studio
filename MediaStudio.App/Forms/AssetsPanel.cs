@@ -1,4 +1,5 @@
-﻿using MediaStudio.Core;
+﻿
+using MediaStudio.Core;
 using MediaStudio.Core.Assets;
 using MediaStudio.Core.Projects;
 using MediaStudio.Module2.Importers;
@@ -39,6 +40,9 @@ internal sealed class AssetsPanel : UserControl
     private readonly Label _hint = Ui.Hint("");
     private readonly Label _status = new() { AutoSize = true, ForeColor = Ui.Success };
 
+    // Raised when the user requests adding an asset to the timeline.
+    public event Action<IAsset>? AddToTimelineRequested;
+
     public AssetsPanel(Project project, IAssetService service)
     {
         _project = project;
@@ -50,6 +54,9 @@ internal sealed class AssetsPanel : UserControl
 
         var remove = Ui.DangerButton("Remove selected");
         remove.Click += (_, _) => RemoveSelected();
+
+        var addToTimeline = Ui.PrimaryButton("Add to Timeline");
+        addToTimeline.Click += (_, _) => AddSelectedToTimeline();
 
         _list.MultiSelect = false;
         _list.Dock = DockStyle.Fill;
@@ -67,7 +74,7 @@ internal sealed class AssetsPanel : UserControl
         body.Controls.Add(_list, 0, 0);
         body.Controls.Add(details, 1, 0);
 
-        var column = Ui.Column(body, Ui.Row(import, remove), _hint, _status);
+        var column = Ui.Column(body, Ui.Row(import, remove, addToTimeline), _hint, _status);
         column.Dock = DockStyle.Fill;
         column.Padding = new Padding(8);
         Controls.Add(column);
@@ -134,6 +141,19 @@ internal sealed class AssetsPanel : UserControl
         var ok = Ui.Run(this, () => _service.RemoveAsset(_project, asset.Id));
         RefreshList();
         _status.Text = ok ? $"✓ Removed {asset.Name}." : string.Empty;
+    }
+
+    private void AddSelectedToTimeline()
+    {
+        var asset = Ui.Selected<IAsset>(_list);
+        if (asset is null)
+        {
+            Ui.Info(this, "Select an asset in the list first.", "Add to Timeline");
+            return;
+        }
+
+        AddToTimelineRequested?.Invoke(asset);
+        _status.Text = $"✓ Sent {asset.Name} to Timeline.";
     }
 
     // ----- Display -----

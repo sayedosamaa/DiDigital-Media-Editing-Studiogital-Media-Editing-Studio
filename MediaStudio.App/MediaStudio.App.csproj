@@ -9,6 +9,11 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <PackageReference Include="LibVLCSharp.WinForms" Version="3.10.2" />
+	  <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\MediaStudio.Module1\MediaStudio.Module1.csproj" />
 		<ProjectReference Include="..\MediaStudio.Module2\MediaStudio.Module2.csproj" />
 		<ProjectReference Include="..\MediaStudio.Module3\MediaStudio.Module3.csproj" />
