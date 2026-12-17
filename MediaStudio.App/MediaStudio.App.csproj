@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
@@ -13,6 +13,7 @@
 		<ProjectReference Include="..\MediaStudio.Module2\MediaStudio.Module2.csproj" />
 		<ProjectReference Include="..\MediaStudio.Module3\MediaStudio.Module3.csproj" />
 		<ProjectReference Include="..\MediaStudio.Module4\MediaStudio.Module4.csproj" />
+		<ProjectReference Include="..\MediaStudio.Module5\MediaStudio.Module5.csproj" />
 	</ItemGroup>
 
 </Project>

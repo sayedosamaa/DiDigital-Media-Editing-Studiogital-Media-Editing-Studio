@@ -4,6 +4,8 @@ using MediaStudio.Module1.Accounts;
 using MediaStudio.Module1.Projects;
 using MediaStudio.Module2.Importers;
 using MediaStudio.Module2.Services;
+using MediaStudio.Module5.Notifications;
+using MediaStudio.Module5.Services;
 
 namespace MediaStudio.App;
 
@@ -31,16 +33,19 @@ internal static class Program
         // Module 2: importing assets into a project.
         IAssetService assetService = new AssetService(new ImporterFactory());
 
+        // Module 5: review workflow; the notifier observes every project's review.
+        IReviewService reviewService = new ReviewService(new ReviewNotifier());
+
         while (true)
         {
             using var login = new LoginForm(accounts);
             if (login.ShowDialog() != DialogResult.OK)
                 return;
 
-            using var main = new ProjectsForm(accounts, projectService, assetService);
+            using var main = new ProjectsForm(accounts, projectService, assetService, reviewService);
             main.ShowDialog();
             if (!main.LoggedOut)
                 return;
         }
     }
-}
+}
