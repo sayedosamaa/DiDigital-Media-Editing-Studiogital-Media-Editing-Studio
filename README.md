@@ -49,8 +49,8 @@ only counts once, so check this table before picking one and add yours when you 
 | Memento | Behavioral | 1 | `Project` / `ProjectVersion` / `ProjectVersionHistory` |
 | *Suggested:* Factory Method | Creational | 2 | one importer per asset type (image, audio, video, text) |
 | *Suggested:* Composite | Structural | 3 | scenes → tracks → layers → clips tree |
-| *Suggested:* Command | Behavioral | 4 | each edit is a command → undo/redo |
-| *Suggested:* Decorator | Structural | 4 | stack effects on a clip |
+| Command | Behavioral | 4 | `IEditCommand` + Crop/Rotate/Volume/TextOverlay/AddEffect commands, `CommandHistory` |
+| Decorator | Structural | 4 | `IClipRenderer`, `ClipRenderer`, `EffectDecorator` + Grayscale/Blur/Fade effects |
 | State | Behavioral | 5 | `IReviewState`, `DraftState` / `InReviewState` / `ApprovedState` / `RejectedState` / `PublishedState`, `ReviewContext` |
 | *Suggested:* Strategy | Behavioral | 6 | one export preset per strategy (social, web, archive) |
 | Observer | Behavioral | 5 (6 reuses it) | `ISubject` / `IObserver` (Core), `ReviewContext` → `ReviewNotifier`; Module 6 can reuse them for job progress |

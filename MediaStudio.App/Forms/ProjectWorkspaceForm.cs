@@ -57,6 +57,9 @@ internal sealed class ProjectWorkspaceForm : Form
     private readonly ListView _versions = Ui.Table(("Version", 80), ("Label", 260), ("Saved by", 120), ("Saved at", 160));
     private readonly TextBox _versionLabel = new() { Width = 260, PlaceholderText = "Label, e.g. new title" };
 
+    // Timeline (Module 3) and Editor (Module 4) work on the same scene
+    private readonly Scene _scene = BuildSampleScene();
+
     public ProjectWorkspaceForm(Project project, IProjectService service, AccountService accounts, IAssetService assets, IReviewService reviews)
     {
         _project = project;
@@ -80,6 +83,7 @@ internal sealed class ProjectWorkspaceForm : Form
         tabs.TabPages.Add(Page("Versions", BuildVersionsTab()));
         tabs.TabPages.Add(Page("Assets", new AssetsPanel(_project, _assets)));
         tabs.TabPages.Add(Page("Timeline", BuildTimelineTab()));
+        tabs.TabPages.Add(Page("Editor", new ClipEditorControl(_project, _scene)));
         tabs.TabPages.Add(Page("Review", new ReviewPanel(_project, _reviews)));
 
         Controls.Add(Ui.Page(header, Ui.Column(_banner, tabs, _status)));
@@ -351,7 +355,7 @@ internal sealed class ProjectWorkspaceForm : Form
         _versions.EndUpdate();
     }
 
-    private Control BuildTimelineTab()
+    private static Scene BuildSampleScene()
     {
         var scene = new Scene("Main Scene");
 
@@ -364,7 +368,12 @@ internal sealed class ProjectWorkspaceForm : Form
         track.Add(layer);
         scene.Add(track);
 
-        var timeline = new TimelineControlForm(scene)
+        return scene;
+    }
+
+    private Control BuildTimelineTab()
+    {
+        var timeline = new TimelineControlForm(_scene)
         {
             TopLevel = false,
             FormBorderStyle = FormBorderStyle.None,
@@ -375,4 +384,4 @@ internal sealed class ProjectWorkspaceForm : Form
 
         return timeline;
     }
-}
+}
