@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net9.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<!-- Module 1 builds the demo project and users; Module 5 runs the review. -->
+	<ItemGroup>
+		<ProjectReference Include="..\MediaStudio.Module1\MediaStudio.Module1.csproj" />
+		<ProjectReference Include="..\MediaStudio.Module5\MediaStudio.Module5.csproj" />
+	</ItemGroup>
+
+</Project>
