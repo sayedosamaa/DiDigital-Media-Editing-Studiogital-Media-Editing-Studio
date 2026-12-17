@@ -23,7 +23,7 @@ internal sealed class AssetsPanel : UserControl
     private readonly PictureBox _picture = new()
     {
         Dock = DockStyle.Top,
-        Height = 220,
+        Height = 150,
         SizeMode = PictureBoxSizeMode.Zoom,
         BackColor = Color.FromArgb(245, 247, 250)
     };
