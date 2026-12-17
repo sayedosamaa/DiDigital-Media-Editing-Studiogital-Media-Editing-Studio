@@ -2,6 +2,7 @@ using MediaStudio.App.Forms;
 using MediaStudio.Module1;
 using MediaStudio.Module1.Accounts;
 using MediaStudio.Module1.Projects;
+using MediaStudio.Module2;
 using MediaStudio.Module2.Importers;
 using MediaStudio.Module2.Services;
 
@@ -21,6 +22,9 @@ internal static class Program
         var users = new UserRepository();
         var projects = new ProjectRepository();
         SeedData.Load(users, projects);
+
+        // Module 2 demo data: sample picture, sound and text in the seeded project.
+        AssetSeeder.Load(projects.GetAll(), Path.Combine(AppContext.BaseDirectory, "SampleMedia"));
 
         var accounts = new AccountService(users);
 

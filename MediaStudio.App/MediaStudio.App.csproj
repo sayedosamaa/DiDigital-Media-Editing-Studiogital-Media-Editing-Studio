@@ -14,4 +14,11 @@
 		<ProjectReference Include="..\MediaStudio.Module3\MediaStudio.Module3.csproj" />
 	</ItemGroup>
 
+	<!-- Demo media for Module 2: copied next to the .exe so the seeder can import it. -->
+	<ItemGroup>
+		<None Update="SampleMedia\**\*">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
 </Project>
