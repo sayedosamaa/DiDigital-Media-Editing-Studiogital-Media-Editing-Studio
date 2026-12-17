@@ -14,6 +14,7 @@
 		<ProjectReference Include="..\MediaStudio.Module3\MediaStudio.Module3.csproj" />
 		<ProjectReference Include="..\MediaStudio.Module4\MediaStudio.Module4.csproj" />
 		<ProjectReference Include="..\MediaStudio.Module5\MediaStudio.Module5.csproj" />
+		<ProjectReference Include="..\MediaStudio.Module6\MediaStudio.Module6.csproj" />
 	</ItemGroup>
 
 </Project>
