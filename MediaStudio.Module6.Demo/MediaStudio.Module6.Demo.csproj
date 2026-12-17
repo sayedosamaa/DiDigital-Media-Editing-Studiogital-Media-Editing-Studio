@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\MediaStudio.Module1\MediaStudio.Module1.csproj" />
+    <ProjectReference Include="..\MediaStudio.Module6\MediaStudio.Module6.csproj" />
+    <ProjectReference Include="..\MediaStudio.Module2\MediaStudio.Module2.csproj" />
+    <ProjectReference Include="..\MediaStudio.Module5\MediaStudio.Module5.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

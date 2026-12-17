@@ -52,8 +52,10 @@ only counts once, so check this table before picking one and add yours when you 
 | Command | Behavioral | 4 | `IEditCommand` + Crop/Rotate/Volume/TextOverlay/AddEffect commands, `CommandHistory` |
 | Decorator | Structural | 4 | `IClipRenderer`, `ClipRenderer`, `EffectDecorator` + Grayscale/Blur/Fade effects |
 | State | Behavioral | 5 | `IReviewState`, `DraftState` / `InReviewState` / `ApprovedState` / `RejectedState` / `PublishedState`, `ReviewContext` |
-| *Suggested:* Strategy | Behavioral | 6 | one export preset per strategy (social, web, archive) |
-| Observer | Behavioral | 5 (6 reuses it) | `ISubject` / `IObserver` (Core), `ReviewContext` → `ReviewNotifier`; Module 6 can reuse them for job progress |
+| Strategy | Behavioral | 6 | `IExportPreset`, `SocialPreset` / `WebPreset` / `ArchivePreset`, `PresetCatalog` |
+| Template Method | Behavioral | 6 | `ExportRenderer`, `SocialRenderer` / `WebRenderer` / `ArchiveRenderer` |
+| Chain of Responsibility | Behavioral | 6 | `ExportCheck` → `PermissionCheck` → `ReviewStatusCheck` → `AssetsCheck` → `DurationCheck` |
+| Observer | Behavioral | 5 (6 reuses it) | `ISubject` / `IObserver` (Core), `ReviewContext` → `ReviewNotifier`; Module 6: ExportJob (Subject) → ExportPanel (Observer) |
 
 ## Shared parts every module should reuse
 

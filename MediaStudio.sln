@@ -1,6 +1,7 @@
-﻿Microsoft Visual Studio Solution File, Format Version 12.00
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.37614.0 d17.14
+VisualStudioVersion = 17.14.37614.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaStudio.Core", "MediaStudio.Core\MediaStudio.Core.csproj", "{6D0278A0-DE31-4157-BC9C-3F922E19BA82}"
 EndProject
@@ -23,6 +24,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaStudio.Module5", "MediaStudio.Module5\MediaStudio.Module5.csproj", "{25559B28-2853-4B6B-BBD8-CF8E4FB8FAEB}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaStudio.Module5.Tests", "MediaStudio.Module5.Tests\MediaStudio.Module5.Tests.csproj", "{E6FD0B42-BCA0-4C2C-BE14-34205A2227F4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaStudio.Module6", "MediaStudio.Module6\MediaStudio.Module6.csproj", "{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaStudio.Module6.Demo", "MediaStudio.Module6.Demo\MediaStudio.Module6.Demo.csproj", "{9BA25BB9-8D63-482C-A519-25751F352E3E}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -166,6 +171,30 @@ Global
 		{E6FD0B42-BCA0-4C2C-BE14-34205A2227F4}.Release|x64.Build.0 = Release|Any CPU
 		{E6FD0B42-BCA0-4C2C-BE14-34205A2227F4}.Release|x86.ActiveCfg = Release|Any CPU
 		{E6FD0B42-BCA0-4C2C-BE14-34205A2227F4}.Release|x86.Build.0 = Release|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Debug|x64.Build.0 = Debug|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Debug|x86.Build.0 = Debug|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Release|x64.ActiveCfg = Release|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Release|x64.Build.0 = Release|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Release|x86.ActiveCfg = Release|Any CPU
+		{2E54E28B-F34F-4ABA-8F28-7B70C60AD7AF}.Release|x86.Build.0 = Release|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Debug|x64.Build.0 = Debug|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Debug|x86.Build.0 = Debug|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Release|x64.ActiveCfg = Release|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Release|x64.Build.0 = Release|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Release|x86.ActiveCfg = Release|Any CPU
+		{9BA25BB9-8D63-482C-A519-25751F352E3E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

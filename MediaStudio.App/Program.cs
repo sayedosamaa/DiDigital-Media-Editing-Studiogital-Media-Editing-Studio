@@ -6,6 +6,10 @@ using MediaStudio.Module2.Importers;
 using MediaStudio.Module2.Services;
 using MediaStudio.Module5.Notifications;
 using MediaStudio.Module5.Services;
+using MediaStudio.Module6.Jobs;
+using MediaStudio.Module6.Rendering;
+using MediaStudio.Module6.Services;
+using MediaStudio.Module6.Validation;
 
 namespace MediaStudio.App;
 
@@ -36,14 +40,21 @@ internal static class Program
         // Module 5: review workflow; the notifier observes every project's review.
         IReviewService reviewService = new ReviewService(new ReviewNotifier());
 
+        // Module 6: export presets, checks and a background queue.
+        using var exportQueue = new ExportQueue(new RendererRouter());
+        var exportChecks = new PermissionCheck();
+        exportChecks.SetNext(new ReviewStatusCheck(p => reviewService.GetReview(p).Status))
+                    .SetNext(new AssetsCheck())
+                    .SetNext(new DurationCheck());
+        IExportService exportService = new ExportService(exportQueue, exportChecks);
+
         while (true)
         {
             using var login = new LoginForm(accounts);
             if (login.ShowDialog() != DialogResult.OK)
                 return;
 
-            using var main = new ProjectsForm(accounts, projectService, assetService, reviewService);
-            main.ShowDialog();
+            using var main = new ProjectsForm(accounts, projectService, assetService, reviewService, exportService); main.ShowDialog();
             if (!main.LoggedOut)
                 return;
         }
