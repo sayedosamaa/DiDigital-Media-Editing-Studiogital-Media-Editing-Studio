@@ -2,6 +2,7 @@
 using MediaStudio.Core.Observers;
 using MediaStudio.Core.Projects;
 using MediaStudio.Module1.Projects;
+using MediaStudio.Module6.Demo;
 using MediaStudio.Module6.Jobs;
 using MediaStudio.Module6.Presets;
 
@@ -61,6 +62,9 @@ var webJob = new ExportJob(promo, PresetCatalog.Get(PresetKind.Web), mona, TimeS
 webJob.Attach(new ConsoleProgressObserver());
 webJob.Cancel();
 Console.WriteLine();
+
+Stage3Queue.Run(promo, mona);
+Stage4Validation.Run();
 
 // ---------- helpers ----------
 static void Show(Project project, TimeSpan duration)
