@@ -1,38 +1,37 @@
-﻿using System.Globalization;
+﻿
+using System.Globalization;
 using MediaStudio.Core.Assets;
 using MediaStudio.Module2.Assets;
 using MediaStudio.Module2.Metadata;
+using MediaStudio.Module2.Validation;
 
 namespace MediaStudio.Module2.Importers;
 
-/// <summary>
-/// Shared import workflow (the client of the Adapter pattern).
-/// It reads the basic file facts itself, asks the family's IMetadataReader for the
-/// type-specific facts (the readers adapt System.Drawing and TagLib to IMetadataReader),
-/// and lets the subclass decide which asset to create (Factory Method).
-/// </summary>
 public abstract class AssetImporter : IImporter
 {
     private readonly IMetadataReader _reader;
+    private readonly IAssetValidator _validator;
 
-    protected AssetImporter(IMetadataReader reader)
+    protected AssetImporter(
+        IMetadataReader reader,
+        IAssetValidator validator)
     {
         _reader = reader ?? throw new ArgumentNullException(nameof(reader));
+        _validator = validator ?? throw new ArgumentNullException(nameof(validator));
     }
 
     public abstract bool CanImport(string filePath);
 
     public IAsset Import(string filePath)
     {
-        if (string.IsNullOrWhiteSpace(filePath))
-            throw new ArgumentException("File path is required.");
+        // Every import must pass validation, even when called directly.
+        ValidationResult result = _validator.Validate(filePath);
 
-        if (!File.Exists(filePath))
-            throw new FileNotFoundException("Asset file was not found.", filePath);
+        if (!result.IsValid)
+            throw new AssetValidationException(result);
 
         var fileInfo = new FileInfo(filePath);
 
-        // Basic facts every file has.
         var metadata = new Dictionary<string, string>
         {
             [MetadataKeys.Format] = fileInfo.Extension.TrimStart('.').ToUpperInvariant(),
@@ -41,7 +40,6 @@ public abstract class AssetImporter : IImporter
             ["CreatedAt"] = fileInfo.CreationTimeUtc.ToString("O")
         };
 
-        // Type-specific facts from the adapted library (image size, bitrate, duration...).
         try
         {
             foreach (var item in _reader.Read(fileInfo.FullName))
@@ -54,6 +52,7 @@ public abstract class AssetImporter : IImporter
         }
 
         TimeSpan? duration = null;
+
         if (metadata.TryGetValue(MetadataKeys.Duration, out var text)
             && TimeSpan.TryParse(text, CultureInfo.InvariantCulture, out var parsed))
         {
@@ -68,7 +67,6 @@ public abstract class AssetImporter : IImporter
             duration);
     }
 
-    /// <summary>Factory Method: each importer decides which kind of asset to create.</summary>
     protected abstract IAsset CreateAsset(
         string name,
         string filePath,
