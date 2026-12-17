@@ -5,6 +5,7 @@ using MediaStudio.Module1.Projects;
 using MediaStudio.Module2.Services;
 using MediaStudio.Module3.Composite;
 using MediaStudio.Module5.Services;
+using MediaStudio.Module6.Services;
 
 namespace MediaStudio.App.Forms;
 
@@ -20,6 +21,7 @@ internal sealed class ProjectWorkspaceForm : Form
     private readonly AccountService _accounts;
     private readonly IAssetService _assets;
     private readonly IReviewService _reviews;
+    private readonly IExportService _exports;
 
     private readonly Label _title;
     private readonly Label _subtitle;
@@ -60,13 +62,14 @@ internal sealed class ProjectWorkspaceForm : Form
     // Timeline (Module 3) and Editor (Module 4) work on the same scene
     private readonly Scene _scene = BuildSampleScene();
 
-    public ProjectWorkspaceForm(Project project, IProjectService service, AccountService accounts, IAssetService assets, IReviewService reviews)
+    public ProjectWorkspaceForm(Project project, IProjectService service, AccountService accounts, IAssetService assets, IReviewService reviews, IExportService exports)
     {
         _project = project;
         _service = service;
         _accounts = accounts;
         _assets = assets;
         _reviews = reviews;
+        _exports = exports;
 
         Ui.ApplyFormDefaults(this, "Media Studio", new Size(960, 620));
         StartPosition = FormStartPosition.CenterParent;
@@ -98,6 +101,7 @@ internal sealed class ProjectWorkspaceForm : Form
         tabs.TabPages.Add(Page("Timeline", timeline));
         tabs.TabPages.Add(Page("Editor", new ClipEditorControl(_project, _scene)));
         tabs.TabPages.Add(Page("Review", new ReviewPanel(_project, _reviews)));
+        tabs.TabPages.Add(Page("Export", new ExportPanel(_project, _exports)));
 
         Controls.Add(Ui.Page(header, Ui.Column(_banner, tabs, _status)));
 
