@@ -81,8 +81,21 @@ internal sealed class ProjectWorkspaceForm : Form
         tabs.TabPages.Add(Page("Details", BuildDetailsTab()));
         tabs.TabPages.Add(Page("Members", BuildMembersTab()));
         tabs.TabPages.Add(Page("Versions", BuildVersionsTab()));
-        tabs.TabPages.Add(Page("Assets", new AssetsPanel(_project, _assets)));
-        tabs.TabPages.Add(Page("Timeline", BuildTimelineTab()));
+        var assetsPanel = new AssetsPanel(_project, _assets);
+
+        var timeline = new TimelineControlForm(_scene, _project, _assets)
+        {
+            TopLevel = false,
+            FormBorderStyle = FormBorderStyle.None,
+            Dock = DockStyle.Fill
+        };
+
+        assetsPanel.AddToTimelineRequested += timeline.AddAssetToTimeline;
+
+        timeline.Show();
+
+        tabs.TabPages.Add(Page("Assets", assetsPanel));
+        tabs.TabPages.Add(Page("Timeline", timeline));
         tabs.TabPages.Add(Page("Editor", new ClipEditorControl(_project, _scene)));
         tabs.TabPages.Add(Page("Review", new ReviewPanel(_project, _reviews)));
 
@@ -373,7 +386,7 @@ internal sealed class ProjectWorkspaceForm : Form
 
     private Control BuildTimelineTab()
     {
-        var timeline = new TimelineControlForm(_scene)
+        var timeline = new TimelineControlForm(_scene, _project, _assets)
         {
             TopLevel = false,
             FormBorderStyle = FormBorderStyle.None,
