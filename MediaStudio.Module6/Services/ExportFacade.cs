@@ -37,6 +37,12 @@ public class ExportFacade : IExportService
 
     public IReadOnlyList<IExportPreset> Presets => PresetCatalog.All;
 
+    public TimeSpan DurationOf(Project project)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        return _durationOf(project);
+    }
+
     public IReadOnlyList<ExportJob> JobsOf(Project project)
     {
         ArgumentNullException.ThrowIfNull(project);

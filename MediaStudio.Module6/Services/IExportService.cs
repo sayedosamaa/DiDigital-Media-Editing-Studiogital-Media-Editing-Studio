@@ -18,6 +18,9 @@ public interface IExportService
 
     IReadOnlyList<ExportJob> JobsOf(Project project);
 
+    /// <summary>How long the project will be when exported.</summary>
+    TimeSpan DurationOf(Project project);
+
     /// <summary>Checks the request and queues a job. The observer hears the job from its start.</summary>
     ExportJob Request(Project project, PresetKind kind, IObserver? observer = null);
 

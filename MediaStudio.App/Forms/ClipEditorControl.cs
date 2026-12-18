@@ -1,5 +1,5 @@
 ﻿using MediaStudio.Core.Projects;
-using MediaStudio.Module3.Composite;
+using MediaStudio.Module3.Services;
 using MediaStudio.Module4.Commands;
 using MediaStudio.Module4.Editing;
 using MediaStudio.Module4.Effects;
@@ -11,7 +11,8 @@ namespace MediaStudio.App.Forms;
 internal sealed class ClipEditorControl : UserControl
 {
     private readonly EditingService _editing;
-    private readonly Scene _scene;
+    private readonly Project _project;
+    private readonly ITimelineService _timelines;
 
     private readonly ListView _clips = Ui.Table(("Clip", 140), ("Preview", 200));
     private readonly Label _preview = new()
@@ -43,10 +44,11 @@ internal sealed class ClipEditorControl : UserControl
     private readonly ListView _history = Ui.Table(("Edit", 320), ("State", 120));
     private readonly Label _status = new() { AutoSize = true, ForeColor = Ui.Success, Margin = new Padding(0, 8, 0, 0) };
 
-    public ClipEditorControl(Project project, Scene scene)
+    public ClipEditorControl(Project project, ITimelineService timelines, EditingService editing)
     {
-        _editing = new EditingService(project);
-        _scene = scene;
+        _project = project;
+        _timelines = timelines;
+        _editing = editing;
 
         Dock = DockStyle.Fill;
         BackColor = Color.White;
@@ -165,7 +167,7 @@ internal sealed class ClipEditorControl : UserControl
 
         _clips.BeginUpdate();
         _clips.Items.Clear();
-        foreach (var clip in _editing.GetClips(_scene))
+        foreach (var clip in _editing.GetClips(_timelines.GetTimeline(_project)))
         {
             var item = new ListViewItem(new[] { clip.Name, clip.Render() }) { Tag = clip };
             _clips.Items.Add(item);

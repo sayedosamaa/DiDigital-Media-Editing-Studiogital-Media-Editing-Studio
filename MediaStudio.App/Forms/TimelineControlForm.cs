@@ -11,17 +11,26 @@ using MediaStudio.Core.Projects;
 using MediaStudio.Module2.Services;
 using MediaStudio.Module3.Composite;
 using MediaStudio.Module3.Iterators;
+using MediaStudio.Module3.Services;
 
 namespace MediaStudio.App.Forms;
 
+/// <summary>
+/// The Timeline tab (Module 3): the composition tree, a video preview, the selected
+/// clip's properties (move / trim) and the timeline itself. Every change goes through
+/// ITimelineService, which keeps the project's timeline and checks the user's role.
+/// </summary>
 public sealed partial class TimelineControlForm : Form
 {
-    private readonly Scene _scene;
+    private const float PixelsPerSecond = 28f;
+    private const int LabelWidth = 160;
+
     private readonly Project _project;
+    private readonly ITimelineService _timelines;
     private readonly IAssetService _assetService;
 
-    private readonly FlowLayoutPanel _timelineRows = new();
     private readonly Panel _timelineScroll = new();
+    private readonly TreeView _tree = new();
     private readonly Label _selectedClipLabel = new();
     private readonly Label _selectedClipType = new();
 
@@ -37,6 +46,10 @@ public sealed partial class TimelineControlForm : Form
         ScrollBars = ScrollBars.Vertical
     };
 
+    private readonly NumericUpDown _start = SecondsBox();
+    private readonly NumericUpDown _trimIn = SecondsBox();
+    private readonly NumericUpDown _trimOut = SecondsBox();
+
     private readonly Label _statusLabel = new();
 
     private readonly VideoView _videoView = new();
@@ -46,8 +59,9 @@ public sealed partial class TimelineControlForm : Form
     private LibVLCSharp.Shared.Media? _currentMedia;
 
     private Clip? _selectedClip;
-    private int _newClipNumber = 1;
+    private ITimelineItem? _selectedItem;
     private float _zoom = 1.0f;
+    private bool _refreshingTree;
 
     private readonly Color backgroundColor =
         Color.FromArgb(24, 27, 34);
@@ -64,13 +78,16 @@ public sealed partial class TimelineControlForm : Form
     private readonly Color audioColor =
         Color.FromArgb(40, 155, 115);
 
+    private readonly Color disabledColor =
+        Color.FromArgb(70, 76, 88);
+
     public TimelineControlForm(
-        Scene scene,
         Project project,
+        ITimelineService timelines,
         IAssetService assetService)
     {
-        _scene = scene ?? throw new ArgumentNullException(nameof(scene));
         _project = project ?? throw new ArgumentNullException(nameof(project));
+        _timelines = timelines ?? throw new ArgumentNullException(nameof(timelines));
         _assetService = assetService ?? throw new ArgumentNullException(nameof(assetService));
 
         // Fully qualified name avoids conflict with MediaStudio.Core.
@@ -88,40 +105,66 @@ public sealed partial class TimelineControlForm : Form
         BuildInterface();
         RefreshTimeline();
 
+        // Assets can be removed in another tab: redraw when the tab is shown again.
+        VisibleChanged += (_, _) =>
+        {
+            if (Visible)
+                RefreshTimeline();
+        };
+
+        // Embedded in a tab, the form is disposed rather than closed.
         FormClosed += (_, _) => DisposeVideo();
+        Disposed += (_, _) => DisposeVideo();
     }
+
+    private Scene Timeline => _timelines.GetTimeline(_project);
+
+    // ----- Layout -----
 
     private void BuildInterface()
     {
         var main = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
+            ColumnCount = 3,
             RowCount = 3,
             BackColor = backgroundColor
         };
 
-        main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 76));
         main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24));
+        main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46));
+        main.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30));
 
-        main.RowStyles.Add(new RowStyle(SizeType.Absolute, 65));
-        main.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
-        main.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+        main.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
+        main.RowStyles.Add(new RowStyle(SizeType.Percent, 48));
+        main.RowStyles.Add(new RowStyle(SizeType.Percent, 52));
 
         Controls.Add(main);
 
-        // TOOLBAR
+        main.Controls.Add(BuildToolbar(), 0, 0);
+        main.SetColumnSpan(main.GetControlFromPosition(0, 0)!, 3);
 
+        main.Controls.Add(BuildTreePanel(), 0, 1);
+        main.Controls.Add(BuildPreviewPanel(), 1, 1);
+        main.Controls.Add(BuildPropertiesPanel(), 2, 1);
+
+        var timeline = BuildTimelinePanel();
+        main.Controls.Add(timeline, 0, 2);
+        main.SetColumnSpan(timeline, 3);
+    }
+
+    private Control BuildToolbar()
+    {
         var toolbar = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = panelColor,
-            Padding = new Padding(15)
+            Padding = new Padding(12, 10, 12, 8)
         };
 
         var title = new Label
         {
-            Text = "MEDIA STUDIO  |  EDITOR",
+            Text = "MEDIA STUDIO  |  TIMELINE",
             Dock = DockStyle.Left,
             Width = 350,
             TextAlign = ContentAlignment.MiddleLeft,
@@ -129,39 +172,19 @@ public sealed partial class TimelineControlForm : Form
             ForeColor = Color.White
         };
 
-        var playButton = CreateButton(
-            "▶ Play",
-            Color.FromArgb(45, 145, 100),
-            90);
-
+        var playButton = CreateButton("▶ Play", Color.FromArgb(45, 145, 100), 90);
         playButton.Click += (_, _) => PlaySelectedClip();
 
-        var pauseButton = CreateButton(
-            "⏸ Pause",
-            Color.FromArgb(180, 125, 45),
-            90);
-
+        var pauseButton = CreateButton("⏸ Pause", Color.FromArgb(180, 125, 45), 90);
         pauseButton.Click += (_, _) => PausePlayback();
 
-        var stopButton = CreateButton(
-            "■ Stop",
-            Color.FromArgb(170, 65, 65),
-            80);
-
+        var stopButton = CreateButton("■ Stop", Color.FromArgb(170, 65, 65), 80);
         stopButton.Click += (_, _) => StopPlayback();
 
-        var addButton = CreateButton(
-            "+ Add Clip",
-            accentColor,
-            110);
-
+        var addButton = CreateButton("+ Add Clip", accentColor, 110);
         addButton.Click += (_, _) => AddNewClip();
 
-        var removeButton = CreateButton(
-            "Remove",
-            Color.FromArgb(170, 65, 65),
-            85);
-
+        var removeButton = CreateButton("Remove", Color.FromArgb(170, 65, 65), 85);
         removeButton.Click += (_, _) => RemoveSelectedClip();
 
         var buttons = new FlowLayoutPanel
@@ -181,12 +204,63 @@ public sealed partial class TimelineControlForm : Form
 
         toolbar.Controls.Add(buttons);
         toolbar.Controls.Add(title);
+        return toolbar;
+    }
 
-        main.Controls.Add(toolbar, 0, 0);
-        main.SetColumnSpan(toolbar, 2);
+    // Inspect the composition tree; checkboxes enable/disable, arrows reorder.
+    private Control BuildTreePanel()
+    {
+        var panel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = panelColor,
+            Padding = new Padding(10),
+            Margin = new Padding(8)
+        };
 
-        // VIDEO PREVIEW
+        var title = CreateLabel("COMPOSITION", 12, FontStyle.Bold);
+        title.Dock = DockStyle.Top;
+        title.Height = 30;
 
+        _tree.Dock = DockStyle.Fill;
+        _tree.CheckBoxes = true;
+        _tree.HideSelection = false;
+        _tree.BorderStyle = BorderStyle.None;
+        _tree.BackColor = Color.FromArgb(28, 32, 40);
+        _tree.ForeColor = Color.White;
+        _tree.Font = new Font("Segoe UI", 9);
+        _tree.AfterCheck += (_, e) => OnTreeChecked(e);
+        _tree.AfterSelect += (_, e) => OnTreeSelected(e.Node);
+
+        var up = CreateButton("▲ Up", accentColor, 70);
+        up.Click += (_, _) => ReorderSelected(-1);
+
+        var down = CreateButton("▼ Down", accentColor, 84);
+        down.Click += (_, _) => ReorderSelected(+1);
+
+        var addTrack = CreateButton("+ Track", Color.FromArgb(70, 80, 100), 70);
+        addTrack.Click += (_, _) => AddTrack();
+
+        var addLayer = CreateButton("+ Layer", Color.FromArgb(70, 80, 100), 70);
+        addLayer.Click += (_, _) => AddLayer();
+
+        var buttons = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 84,
+            WrapContents = true,
+            BackColor = panelColor
+        };
+        buttons.Controls.AddRange(new Control[] { up, down, addTrack, addLayer });
+
+        panel.Controls.Add(_tree);
+        panel.Controls.Add(buttons);
+        panel.Controls.Add(title);
+        return panel;
+    }
+
+    private Control BuildPreviewPanel()
+    {
         var previewPanel = new Panel
         {
             Dock = DockStyle.Fill,
@@ -195,11 +269,7 @@ public sealed partial class TimelineControlForm : Form
             Margin = new Padding(8)
         };
 
-        var previewTitle = CreateLabel(
-            "VIDEO PREVIEW",
-            12,
-            FontStyle.Bold);
-
+        var previewTitle = CreateLabel("VIDEO PREVIEW", 12, FontStyle.Bold);
         previewTitle.Dock = DockStyle.Top;
         previewTitle.Height = 30;
 
@@ -209,11 +279,11 @@ public sealed partial class TimelineControlForm : Form
 
         previewPanel.Controls.Add(_videoView);
         previewPanel.Controls.Add(previewTitle);
+        return previewPanel;
+    }
 
-        main.Controls.Add(previewPanel, 0, 1);
-
-        // PROPERTIES
-
+    private Control BuildPropertiesPanel()
+    {
         var propertiesPanel = new Panel
         {
             Dock = DockStyle.Fill,
@@ -222,35 +292,59 @@ public sealed partial class TimelineControlForm : Form
             Margin = new Padding(8)
         };
 
-        var propertiesTitle = CreateLabel(
-            "CLIP PROPERTIES",
-            13,
-            FontStyle.Bold);
-
+        var propertiesTitle = CreateLabel("CLIP PROPERTIES", 13, FontStyle.Bold);
         propertiesTitle.Dock = DockStyle.Top;
-        propertiesTitle.Height = 40;
+        propertiesTitle.Height = 36;
 
         _selectedClipLabel.Text = "No clip selected";
         _selectedClipLabel.ForeColor = Color.White;
         _selectedClipLabel.Font = new Font("Segoe UI", 11);
         _selectedClipLabel.Dock = DockStyle.Top;
-        _selectedClipLabel.Height = 45;
+        _selectedClipLabel.Height = 30;
 
         _selectedClipType.Text = "Type: -";
         _selectedClipType.ForeColor = Color.LightGray;
         _selectedClipType.Font = new Font("Segoe UI", 10);
         _selectedClipType.Dock = DockStyle.Top;
-        _selectedClipType.Height = 35;
+        _selectedClipType.Height = 26;
+
+        var move = CreateButton("Move", accentColor, 70);
+        move.Click += (_, _) => MoveSelectedClip();
+
+        var trim = CreateButton("Trim", accentColor, 70);
+        trim.Click += (_, _) => TrimSelectedClip();
+
+        // Start / Trim in / Trim out, one per row, with the button next to the row it applies.
+        var editor = new TableLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 126,
+            ColumnCount = 3,
+            RowCount = 3,
+            BackColor = panelColor
+        };
+        editor.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80));
+        editor.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 80));
+        editor.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        editor.Controls.Add(FieldLabel("Start (s)"), 0, 0);
+        editor.Controls.Add(_start, 1, 0);
+        editor.Controls.Add(move, 2, 0);
+        editor.Controls.Add(FieldLabel("Trim in (s)"), 0, 1);
+        editor.Controls.Add(_trimIn, 1, 1);
+        editor.Controls.Add(FieldLabel("Trim out (s)"), 0, 2);
+        editor.Controls.Add(_trimOut, 1, 2);
+        editor.Controls.Add(trim, 2, 2);
 
         propertiesPanel.Controls.Add(_selectedClipDetails);
+        propertiesPanel.Controls.Add(editor);
         propertiesPanel.Controls.Add(_selectedClipType);
         propertiesPanel.Controls.Add(_selectedClipLabel);
         propertiesPanel.Controls.Add(propertiesTitle);
+        return propertiesPanel;
+    }
 
-        main.Controls.Add(propertiesPanel, 1, 1);
-
-        // TIMELINE
-
+    private Control BuildTimelinePanel()
+    {
         var timelineContainer = new Panel
         {
             Dock = DockStyle.Fill,
@@ -266,11 +360,7 @@ public sealed partial class TimelineControlForm : Form
             BackColor = panelColor
         };
 
-        var timelineTitle = CreateLabel(
-            "TIMELINE",
-            14,
-            FontStyle.Bold);
-
+        var timelineTitle = CreateLabel("TIMELINE", 14, FontStyle.Bold);
         timelineTitle.Dock = DockStyle.Left;
         timelineTitle.Width = 160;
         timelineTitle.TextAlign = ContentAlignment.MiddleLeft;
@@ -285,7 +375,7 @@ public sealed partial class TimelineControlForm : Form
         {
             Text = "Zoom",
             ForeColor = Color.White,
-            Width = 50,
+            Width = 64,
             Height = 35,
             TextAlign = ContentAlignment.MiddleCenter
         };
@@ -293,7 +383,7 @@ public sealed partial class TimelineControlForm : Form
         var zoomControls = new FlowLayoutPanel
         {
             Dock = DockStyle.Right,
-            Width = 150,
+            Width = 170,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
             BackColor = panelColor
@@ -306,13 +396,6 @@ public sealed partial class TimelineControlForm : Form
         timelineHeader.Controls.Add(zoomControls);
         timelineHeader.Controls.Add(timelineTitle);
 
-        _ruler = new Panel
-        {
-            Dock = DockStyle.Top,
-            Height = 35,
-            BackColor = Color.FromArgb(42, 48, 59)
-        };
-
         _timelineScroll.Dock = DockStyle.Fill;
         _timelineScroll.AutoScroll = true;
         _timelineScroll.BackColor = backgroundColor;
@@ -324,262 +407,244 @@ public sealed partial class TimelineControlForm : Form
 
         timelineContainer.Controls.Add(_timelineScroll);
         timelineContainer.Controls.Add(_statusLabel);
-        timelineContainer.Controls.Add(_ruler);
         timelineContainer.Controls.Add(timelineHeader);
-
-        main.Controls.Add(timelineContainer, 0, 2);
-        main.SetColumnSpan(timelineContainer, 2);
+        return timelineContainer;
     }
 
-    private Panel? _ruler;
-
-    // PUBLIC METHOD: called when an asset is sent from AssetsPanel.
-
-    public void AddAssetToTimeline(IAsset asset)
-    {
-        if (asset == null)
-            return;
-
-        var layer = FindFirstLayer(_scene);
-
-        if (layer == null)
-        {
-            MessageBox.Show(
-                "No layer is available in the timeline.",
-                "Timeline",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
-
-            return;
-        }
-
-        var clip = new Clip(asset);
-
-        layer.Add(clip);
-
-        _selectedClip = clip;
-        UpdateSelectedClipProperties(clip);
-        RefreshTimeline();
-    }
+    // ----- Drawing -----
 
     private void RefreshTimeline()
     {
-        if (_ruler == null)
+        Scene scene;
+        try
+        {
+            scene = Timeline;
+        }
+        catch (Exception ex)
+        {
+            _statusLabel.Text = ex.Message;
             return;
-
-        _timelineScroll.Controls.Clear();
-
-        int clipAreaWidth = (int)(1400 * _zoom);
-        int canvasWidth = 160 + clipAreaWidth;
-
-        var canvas = new Panel
-        {
-            Width = canvasWidth,
-            Height = 500,
-            BackColor = backgroundColor
-        };
-
-        _ruler.Controls.Clear();
-
-        var rulerLabels = new FlowLayoutPanel
-        {
-            Location = new Point(160, 0),
-            Width = clipAreaWidth,
-            Height = 35,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            BackColor = Color.Transparent
-        };
-
-        for (int i = 0; i <= 10; i++)
-        {
-            rulerLabels.Controls.Add(new Label
-            {
-                Text = $"{i * 5}s",
-                Width = (int)(140 * _zoom),
-                Height = 30,
-                ForeColor = Color.Silver,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Font = new Font("Segoe UI", 9)
-            });
         }
 
-        _ruler.Controls.Add(rulerLabels);
+        if (_selectedClip is not null && scene.FindParentOf(_selectedClip) is null)
+            ClearSelection();
 
-        var rows = new FlowLayoutPanel
-        {
-            Location = new Point(0, 0),
-            Width = canvasWidth,
-            Height = 450,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            BackColor = backgroundColor
-        };
-
-        var layerRows = new List<(string Name, List<Clip> Clips)>();
-
-        CollectLayerRows(_scene, layerRows);
-
-        foreach (var layerRow in layerRows)
-        {
-            rows.Controls.Add(
-                CreateLayerRow(
-                    layerRow.Name,
-                    layerRow.Clips,
-                    clipAreaWidth));
-        }
-
-        if (layerRows.Count == 0)
-        {
-            rows.Controls.Add(new Label
-            {
-                Text = "No tracks or layers available",
-                ForeColor = Color.Gray,
-                AutoSize = true,
-                Padding = new Padding(15)
-            });
-        }
-
-        canvas.Controls.Add(rows);
-        _timelineScroll.Controls.Add(canvas);
+        RefreshTree(scene);
+        DrawTimeline(scene);
 
         int count = 0;
-
-        ITimelineIterator iterator =
-            new TimelineClipIterator(_scene);
-
+        ITimelineIterator iterator = new TimelineClipIterator(scene);
         while (iterator.HasNext())
         {
             iterator.Next();
             count++;
         }
 
+        var access = _timelines.CanEdit(_project) ? "" : "  |  View only for your role";
         _statusLabel.Text =
-            $"Scene: {_scene.Name} | Total Clips: {count} | Zoom: {_zoom * 100:0}%";
+            $"Scene: {scene.Name}  |  Clips: {count}  |  Length: {TimelineFormat.Time(scene.End)}  |  " +
+            $"Zoom: {_zoom * 100:0}%{access}";
     }
 
-    private Panel CreateLayerRow(
-        string layerName,
-        List<Clip> clips,
-        int clipAreaWidth)
+    private void RefreshTree(Scene scene)
+    {
+        _refreshingTree = true;
+        _tree.BeginUpdate();
+        _tree.Nodes.Clear();
+        _tree.Nodes.Add(CreateNode(scene));
+        _tree.ExpandAll();
+        _tree.EndUpdate();
+        _refreshingTree = false;
+    }
+
+    // Uses only ITimelineItem: the same code for scenes, tracks, layers and clips.
+    private TreeNode CreateNode(ITimelineItem item)
+    {
+        var node = new TreeNode($"{item.Kind}: {item.Name}")
+        {
+            Tag = item,
+            Checked = item.IsEnabled,
+            ForeColor = item.IsEnabled ? Color.White : Color.Gray
+        };
+
+        foreach (var child in item.Children)
+            node.Nodes.Add(CreateNode(child));
+
+        if (ReferenceEquals(item, _selectedItem) || ReferenceEquals(item, _selectedClip))
+            _tree.SelectedNode = node;
+
+        return node;
+    }
+
+    private void DrawTimeline(Scene scene)
+    {
+        _timelineScroll.Controls.Clear();
+
+        float pixelsPerSecond = PixelsPerSecond * _zoom;
+        double seconds = Math.Max(60, Math.Ceiling(scene.End.TotalSeconds / 10) * 10 + 10);
+        int clipAreaWidth = (int)(seconds * pixelsPerSecond);
+
+        var rows = new List<(string Name, bool Enabled, Layer Layer)>();
+        CollectLayers(scene, "", true, rows);
+
+        var canvas = new Panel
+        {
+            Width = LabelWidth + clipAreaWidth,
+            Height = 32 + rows.Count * 66,
+            BackColor = backgroundColor
+        };
+
+        canvas.Controls.Add(CreateRuler(seconds, pixelsPerSecond, clipAreaWidth));
+
+        int y = 32;
+        foreach (var row in rows)
+        {
+            canvas.Controls.Add(CreateLayerRow(row.Name, row.Enabled, row.Layer, y, pixelsPerSecond, clipAreaWidth));
+            y += 66;
+        }
+
+        if (rows.Count == 0)
+        {
+            canvas.Controls.Add(new Label
+            {
+                Text = "No tracks or layers available",
+                ForeColor = Color.Gray,
+                AutoSize = true,
+                Location = new Point(15, 40)
+            });
+        }
+
+        _timelineScroll.Controls.Add(canvas);
+    }
+
+    // One row per layer; a layer is off when it or any parent is disabled.
+    private static void CollectLayers(ITimelineItem item, string path, bool enabled,
+                                      List<(string Name, bool Enabled, Layer Layer)> rows)
+    {
+        enabled &= item.IsEnabled;
+
+        if (item is Layer layer)
+        {
+            rows.Add(($"{path}{layer.Name}", enabled, layer));
+            return;
+        }
+
+        var prefix = item is Scene ? path : $"{path}{item.Name} › ";
+        foreach (var child in item.Children)
+            CollectLayers(child, prefix, enabled, rows);
+    }
+
+    private Control CreateRuler(double seconds, float pixelsPerSecond, int clipAreaWidth)
+    {
+        var ruler = new Panel
+        {
+            Location = new Point(0, 0),
+            Width = LabelWidth + clipAreaWidth,
+            Height = 30,
+            BackColor = Color.FromArgb(42, 48, 59)
+        };
+
+        for (int s = 0; s <= seconds; s += 5)
+        {
+            ruler.Controls.Add(new Label
+            {
+                Text = $"{s}s",
+                Location = new Point(LabelWidth + (int)(s * pixelsPerSecond), 6),
+                AutoSize = true,
+                ForeColor = Color.Silver,
+                Font = new Font("Segoe UI", 8)
+            });
+        }
+        return ruler;
+    }
+
+    private Panel CreateLayerRow(string name, bool enabled, Layer layer, int y,
+                                 float pixelsPerSecond, int clipAreaWidth)
     {
         var row = new Panel
         {
-            Width = 160 + clipAreaWidth,
-            Height = 70,
-            BackColor = Color.FromArgb(39, 45, 55),
-            Margin = new Padding(0, 3, 0, 3)
+            Location = new Point(0, y),
+            Width = LabelWidth + clipAreaWidth,
+            Height = 62,
+            BackColor = Color.FromArgb(39, 45, 55)
         };
 
         var nameLabel = new Label
         {
-            Text = layerName,
-            Width = 155,
+            Text = enabled ? name : name + "  (off)",
+            Width = LabelWidth - 5,
             Dock = DockStyle.Left,
             TextAlign = ContentAlignment.MiddleCenter,
             BackColor = Color.FromArgb(49, 57, 70),
-            ForeColor = Color.White,
+            ForeColor = enabled ? Color.White : Color.Gray,
             Font = new Font("Segoe UI", 9, FontStyle.Bold)
         };
 
-        var clipsPanel = new FlowLayoutPanel
+        foreach (var child in layer.Children)
         {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            AutoScroll = false,
-            BackColor = Color.Transparent,
-            Padding = new Padding(5)
-        };
+            if (child is not Clip clip)
+                continue;
 
-        foreach (var clip in clips)
-        {
             bool selected = clip == _selectedClip;
+            bool on = enabled && clip.IsEnabled;
+            var color = !on ? disabledColor
+                      : selected ? Color.FromArgb(35, 165, 220)
+                      : clip.Type == AssetType.Audio ? audioColor
+                      : clipColor;
 
             var clipButton = new Button
             {
-                Text = "▶  " + clip.Name,
-                Width = (int)(140 * _zoom),
-                Height = 54,
+                Text = clip.Name,
+                Location = new Point(LabelWidth + (int)(clip.Start.TotalSeconds * pixelsPerSecond), 5),
+                Width = Math.Max(24, (int)(clip.Length.TotalSeconds * pixelsPerSecond)),
+                Height = 52,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = selected
-                    ? Color.FromArgb(35, 165, 220)
-                    : clipColor,
+                BackColor = color,
                 ForeColor = Color.White,
                 Font = new Font("Segoe UI", 9, FontStyle.Bold),
-                Margin = new Padding(3),
                 Tag = clip,
-                TextAlign = ContentAlignment.MiddleCenter
+                TextAlign = ContentAlignment.MiddleCenter,
+                AutoEllipsis = true
             };
 
             clipButton.FlatAppearance.BorderSize = selected ? 2 : 0;
             clipButton.FlatAppearance.BorderColor = Color.White;
-
             clipButton.Click += (_, _) => SelectClip(clip);
 
-            clipsPanel.Controls.Add(clipButton);
+            row.Controls.Add(clipButton);
         }
 
-        row.Controls.Add(clipsPanel);
         row.Controls.Add(nameLabel);
-
         return row;
     }
 
-    private void CollectLayerRows(
-        ITimelineItem item,
-        List<(string Name, List<Clip> Clips)> rows)
-    {
-        if (item is Scene scene)
-        {
-            foreach (var child in scene.Children)
-                CollectLayerRows(child, rows);
-        }
-        else if (item is MediaStudio.Module3.Composite.Track track)
-        {
-            foreach (var child in track.Children)
-                CollectLayerRows(child, rows);
-        }
-        else if (item is Layer layer)
-        {
-            var clips = new List<Clip>();
-            CollectClips(layer, clips);
-            rows.Add((layer.Name, clips));
-        }
-    }
+    // ----- Selection -----
 
-    private void CollectClips(
-        ITimelineItem item,
-        List<Clip> clips)
+    private void OnTreeSelected(TreeNode? node)
     {
-        if (item is Clip clip)
-        {
-            clips.Add(clip);
+        if (_refreshingTree || node?.Tag is not ITimelineItem item)
             return;
-        }
 
-        if (item is Layer layer)
-        {
-            foreach (var child in layer.Children)
-                CollectClips(child, clips);
-        }
-        else if (item is MediaStudio.Module3.Composite.Track track)
-        {
-            foreach (var child in track.Children)
-                CollectClips(child, clips);
-        }
-        else if (item is Scene scene)
-        {
-            foreach (var child in scene.Children)
-                CollectClips(child, clips);
-        }
+        _selectedItem = item;
+        if (item is Clip clip)
+            SelectClip(clip);
     }
 
     private void SelectClip(Clip clip)
     {
         _selectedClip = clip;
+        _selectedItem = clip;
         UpdateSelectedClipProperties(clip);
         RefreshTimeline();
+    }
+
+    private void ClearSelection()
+    {
+        _selectedClip = null;
+        _selectedItem = null;
+        _selectedClipLabel.Text = "No clip selected";
+        _selectedClipType.Text = "Type: -";
+        _selectedClipDetails.Clear();
     }
 
     private void UpdateSelectedClipProperties(Clip clip)
@@ -590,7 +655,15 @@ public sealed partial class TimelineControlForm : Form
             ? "Type: Sample Clip"
             : $"Type: {clip.Asset.Type}";
 
-        var details = new List<string>();
+        _start.Value = Seconds(clip.Start);
+        _trimIn.Value = Seconds(clip.TrimIn);
+        _trimOut.Value = Seconds(clip.TrimOut);
+
+        var details = new List<string>
+        {
+            $"On timeline: {TimelineFormat.Time(clip.Start)} - {TimelineFormat.Time(clip.End)}",
+            $"Length: {clip.Length.TotalSeconds:0.#}s of {clip.SourceLength.TotalSeconds:0.#}s"
+        };
 
         if (clip.Asset != null)
         {
@@ -601,28 +674,33 @@ public sealed partial class TimelineControlForm : Form
 
             if (metadata.Width is not null && metadata.Height is not null)
                 details.Add($"Resolution: {metadata.Width} x {metadata.Height}");
-
-            if (metadata.Duration is { } duration)
-                details.Add($"Duration: {duration}");
-
-            details.Add("");
-            details.Add("FLYWEIGHT STYLE");
-            details.Add($"Style Format: {clip.Style.Format}");
-            details.Add($"Style Resolution: {clip.Style.Resolution}");
         }
         else
         {
             details.Add("No imported asset is attached to this clip.");
-            details.Add("");
-            details.Add("FLYWEIGHT STYLE");
-            details.Add($"Style Format: {clip.Style.Format}");
-            details.Add($"Style Resolution: {clip.Style.Resolution}");
         }
 
-        _selectedClipDetails.Text =
-            string.Join(Environment.NewLine, details);
+        details.Add("");
+        details.Add("FLYWEIGHT STYLE");
+        details.Add($"Style Format: {clip.Style.Format}");
+        details.Add($"Style Resolution: {clip.Style.Resolution}");
 
-        _statusLabel.Text = $"Selected Clip: {clip.Name}";
+        _selectedClipDetails.Text = string.Join(Environment.NewLine, details);
+    }
+
+    // ----- Changes (all through ITimelineService) -----
+
+    public void AddAssetToTimeline(IAsset asset)
+    {
+        if (asset == null)
+            return;
+
+        Clip? clip = null;
+        if (Ui.Run(this, () => clip = _timelines.AddClip(_project, asset, TargetLayer())))
+        {
+            SelectClip(clip!);
+            _statusLabel.Text = $"Added to Timeline: {asset.Name}";
+        }
     }
 
     private void AddNewClip()
@@ -639,150 +717,123 @@ public sealed partial class TimelineControlForm : Form
         if (dialog.ShowDialog(this) != DialogResult.OK)
             return;
 
-        try
-        {
-            // Import the selected file into the current project.
-            IAsset asset = _assetService.ImportAsset(
-                _project,
-                dialog.FileName);
-
-            // Create a real timeline clip using the imported asset.
-            AddAssetToTimeline(asset);
-
-            _statusLabel.Text = $"Added to Timeline: {asset.Name}";
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(
-                $"Could not import this file:\n{ex.Message}",
-                "Import Error",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
-        }
-    }
-
-    private Layer? FindFirstLayer(ITimelineItem item)
-    {
-        if (item is Layer layer)
-            return layer;
-
-        if (item is Scene scene)
-        {
-            foreach (var child in scene.Children)
-            {
-                var result = FindFirstLayer(child);
-                if (result != null)
-                    return result;
-            }
-        }
-        else if (item is MediaStudio.Module3.Composite.Track track)
-        {
-            foreach (var child in track.Children)
-            {
-                var result = FindFirstLayer(child);
-                if (result != null)
-                    return result;
-            }
-        }
-
-        return null;
+        // Import the selected file into the current project, then put it on the timeline.
+        IAsset? asset = null;
+        if (Ui.Run(this, () => asset = _assetService.ImportAsset(_project, dialog.FileName)))
+            AddAssetToTimeline(asset!);
     }
 
     private void RemoveSelectedClip()
     {
-        if (_selectedClip == null)
-        {
-            MessageBox.Show(
-                "Please select a clip first.",
-                "Timeline",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+        if (!RequireClip())
+            return;
 
+        StopPlayback();
+        if (Ui.Run(this, () => _timelines.RemoveClip(_project, _selectedClip!)))
+            ClearSelection();
+
+        RefreshTimeline();
+    }
+
+    private void MoveSelectedClip()
+    {
+        if (!RequireClip())
+            return;
+
+        Ui.Run(this, () => _timelines.MoveClip(_project, _selectedClip!, TimeSpan.FromSeconds((double)_start.Value)));
+        UpdateSelectedClipProperties(_selectedClip!);
+        RefreshTimeline();
+    }
+
+    private void TrimSelectedClip()
+    {
+        if (!RequireClip())
+            return;
+
+        Ui.Run(this, () => _timelines.TrimClip(_project, _selectedClip!,
+            TimeSpan.FromSeconds((double)_trimIn.Value),
+            TimeSpan.FromSeconds((double)_trimOut.Value)));
+        UpdateSelectedClipProperties(_selectedClip!);
+        RefreshTimeline();
+    }
+
+    private void ReorderSelected(int offset)
+    {
+        if (_selectedItem is null || _selectedItem is Scene)
+        {
+            Ui.Info(this, "Select a track, layer or clip in the composition tree first.", "Reorder");
             return;
         }
 
-        StopPlayback();
-
-        if (RemoveClipFromParent(_scene, _selectedClip))
-        {
-            _selectedClip = null;
-            _selectedClipLabel.Text = "No clip selected";
-            _selectedClipType.Text = "Type: -";
-            _selectedClipDetails.Clear();
-
-            RefreshTimeline();
-        }
+        Ui.Run(this, () => _timelines.Reorder(_project, _selectedItem, offset));
+        RefreshTimeline();
     }
 
-    // Removes only the selected clip.
-
-    private bool RemoveClipFromParent(
-        ITimelineItem parent,
-        Clip clip)
+    private void OnTreeChecked(TreeViewEventArgs e)
     {
-        if (parent is Scene scene)
+        if (_refreshingTree || e.Node?.Tag is not ITimelineItem item)
+            return;
+
+        Ui.Run(this, () => _timelines.SetEnabled(_project, item, e.Node.Checked));
+
+        // Redraw after the check event finishes, from the timeline's real state.
+        BeginInvoke(new Action(RefreshTimeline));
+    }
+
+    private void AddTrack()
+    {
+        var number = Timeline.Children.Count + 1;
+        Ui.Run(this, () => _selectedItem = _timelines.AddTrack(_project, $"Track {number}"));
+        RefreshTimeline();
+    }
+
+    private void AddLayer()
+    {
+        var track = _selectedItem as Track
+                    ?? (_selectedItem is not null ? Timeline.FindParentOf(_selectedItem) as Track : null);
+        if (track is null)
         {
-            foreach (var child in scene.Children)
-            {
-                if (RemoveClipFromParent(child, clip))
-                    return true;
-            }
-        }
-        else if (parent is MediaStudio.Module3.Composite.Track track)
-        {
-            foreach (var child in track.Children)
-            {
-                if (RemoveClipFromParent(child, clip))
-                    return true;
-            }
-        }
-        else if (parent is Layer layer)
-        {
-            foreach (var child in layer.Children)
-            {
-                if (child == clip)
-                {
-                    layer.Remove(child);
-                    return true;
-                }
-            }
+            Ui.Info(this, "Select a track (or one of its layers) in the composition tree first.", "Add layer");
+            return;
         }
 
+        Ui.Run(this, () => _selectedItem = _timelines.AddLayer(_project, track, $"Layer {track.Children.Count + 1}"));
+        RefreshTimeline();
+    }
+
+    /// <summary>The layer selected in the tree, or the layer of the selected clip; null lets the service choose.</summary>
+    private Layer? TargetLayer()
+        => _selectedItem as Layer
+           ?? (_selectedClip is not null ? Timeline.FindParentOf(_selectedClip) as Layer : null);
+
+    private bool RequireClip()
+    {
+        if (_selectedClip != null)
+            return true;
+
+        Ui.Info(this, "Please select a clip first.", "Timeline");
         return false;
     }
+
+    // ----- Playback -----
 
     private void PlaySelectedClip()
     {
         if (_selectedClip == null)
         {
-            MessageBox.Show(
-                "Select a clip first.",
-                "Preview",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
-
+            Ui.Info(this, "Select a clip first.", "Preview");
             return;
         }
 
         if (_selectedClip.Asset == null)
         {
-            MessageBox.Show(
-                "This is a sample clip and has no media file.",
-                "Preview",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
-
+            Ui.Info(this, "This is a sample clip and has no media file.", "Preview");
             return;
         }
 
         if (_selectedClip.Asset.Type != AssetType.Video)
         {
-            MessageBox.Show(
-                "Select a video asset to play it in the preview.",
-                "Preview",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
-
+            Ui.Info(this, "Select a video asset to play it in the preview.", "Preview");
             return;
         }
 
@@ -807,6 +858,10 @@ public sealed partial class TimelineControlForm : Form
                 _libVLC!,
                 path,
                 LibVLCSharp.Shared.FromType.FromPath);
+
+            // Play only the trimmed part of the clip.
+            _currentMedia.AddOption($":start-time={_selectedClip.TrimIn.TotalSeconds:0.###}");
+            _currentMedia.AddOption($":stop-time={(_selectedClip.SourceLength - _selectedClip.TrimOut).TotalSeconds:0.###}");
 
             _mediaPlayer!.Play(_currentMedia);
 
@@ -840,20 +895,11 @@ public sealed partial class TimelineControlForm : Form
 
         _currentMedia?.Dispose();
         _currentMedia = null;
-
-        _statusLabel.Text = "Playback stopped";
     }
 
     private void ChangeZoom(float amount)
     {
-        _zoom += amount;
-
-        if (_zoom < 0.6f)
-            _zoom = 0.6f;
-
-        if (_zoom > 2.0f)
-            _zoom = 2.0f;
-
+        _zoom = Math.Clamp(_zoom + amount, 0.6f, 2.0f);
         RefreshTimeline();
     }
 
@@ -870,6 +916,28 @@ public sealed partial class TimelineControlForm : Form
         _libVLC?.Dispose();
         _libVLC = null;
     }
+
+    // ----- Small helpers -----
+
+    private static decimal Seconds(TimeSpan time) => Math.Round((decimal)time.TotalSeconds, 1);
+
+    private static NumericUpDown SecondsBox() => new()
+    {
+        DecimalPlaces = 1,
+        Increment = 0.5m,
+        Maximum = 36000,
+        Width = 70,
+        Margin = new Padding(3, 6, 3, 3)
+    };
+
+    private static Label FieldLabel(string text) => new()
+    {
+        Text = text,
+        AutoSize = true,
+        ForeColor = Color.LightGray,
+        Anchor = AnchorStyles.Left,
+        Margin = new Padding(0, 10, 6, 0)
+    };
 
     private Button CreateButton(
         string text,
