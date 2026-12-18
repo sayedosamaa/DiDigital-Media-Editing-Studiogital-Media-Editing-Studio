@@ -59,7 +59,7 @@ public static class Stage4Service
              .SetNext(new DurationCheck());
 
         using var queue = new ExportQueue(new RendererRouter(stepDelayMs: 150));
-        IExportService service = new ExportService(queue, chain);
+        IExportService service = new ExportFacade(queue, chain);
 
         var notePath = Path.Combine(Path.GetTempPath(), "export-demo-note.txt");
         File.WriteAllText(notePath, "Notes for the export demo.");
