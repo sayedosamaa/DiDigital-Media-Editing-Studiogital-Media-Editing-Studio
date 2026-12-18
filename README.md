@@ -53,6 +53,8 @@ only counts once, so check this table before picking one and add yours when you 
 | Decorator | Structural | 4 | `IClipRenderer`, `ClipRenderer`, `EffectDecorator` + Grayscale/Blur/Fade effects |
 | State | Behavioral | 5 | `IReviewState`, `DraftState` / `InReviewState` / `ApprovedState` / `RejectedState` / `PublishedState`, `ReviewContext` |
 | Strategy | Behavioral | 6 | `IExportPreset`, `SocialPreset` / `WebPreset` / `ArchivePreset`, `PresetCatalog` |
+| Facade | Structural | 6 | `IExportService`, `ExportFacade` |
+| Builder | Creational | 6 | `ExportSettingsBuilder` builds `ExportSettings` (also used by Module 1) |
 | Template Method | Behavioral | 6 | `ExportRenderer`, `SocialRenderer` / `WebRenderer` / `ArchiveRenderer` |
 | Chain of Responsibility | Behavioral | 6 | `ExportCheck` → `PermissionCheck` → `ReviewStatusCheck` → `AssetsCheck` → `DurationCheck` |
 | Observer | Behavioral | 5 (6 reuses it) | `ISubject` / `IObserver` (Core), `ReviewContext` → `ReviewNotifier`; Module 6: ExportJob (Subject) → ExportPanel (Observer) |

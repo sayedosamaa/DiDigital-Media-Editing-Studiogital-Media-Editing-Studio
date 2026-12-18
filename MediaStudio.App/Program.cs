@@ -46,7 +46,7 @@ internal static class Program
         exportChecks.SetNext(new ReviewStatusCheck(p => reviewService.GetReview(p).Status))
                     .SetNext(new AssetsCheck())
                     .SetNext(new DurationCheck());
-        IExportService exportService = new ExportService(exportQueue, exportChecks);
+        IExportService exportService = new ExportFacade(exportQueue, exportChecks);
 
         while (true)
         {

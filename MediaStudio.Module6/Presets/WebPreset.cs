@@ -20,17 +20,17 @@ public class WebPreset : IExportPreset
     public ExportSettings CreateSettings(Project project)
     {
         var s = project.Settings;
+        var builder = new ExportSettingsBuilder().AudioBitrate(192);
 
         if (s.IsAudioOnly)
-            return new ExportSettings("mp3", 0, 0, 0, 0, 192, null, false);
+            return builder.Container("mp3").Build();
 
         var scale = Math.Min(1.0, 1920.0 / Math.Max(s.Width, s.Height));
-        return new ExportSettings(
-            "webm",
-            PresetMath.Even(s.Width * scale),
-            PresetMath.Even(s.Height * scale),
-            Math.Min(s.FrameRate, 60),
-            5000, 192, null, false);
+        return builder
+            .Container("webm")
+            .VideoSize(PresetMath.Even(s.Width * scale), PresetMath.Even(s.Height * scale), Math.Min(s.FrameRate, 60))
+            .VideoBitrate(5000)
+            .Build();
     }
 
     public long EstimateSizeBytes(ExportSettings settings, TimeSpan duration)

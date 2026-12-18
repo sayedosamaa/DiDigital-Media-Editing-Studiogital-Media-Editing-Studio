@@ -15,16 +15,17 @@ using MediaStudio.Module6.Validation;
 namespace MediaStudio.Module6.Services;
 
 /// <summary>
-/// The one entry point for exports: runs the chain of checks, then puts the job
-/// in the queue. Only the person who asked, or the project's Owner, may cancel or retry.
+/// Facade: the one entry point for exports. The screen calls Request() and the facade checks the login,
+/// measures the project, runs the chain of checks, creates the job and queues it.
+/// Only the person who asked, or the project's Owner, may cancel or retry.
 /// </summary>
-public class ExportService : IExportService
+public class ExportFacade : IExportService
 {
     private readonly ExportQueue _queue;
     private readonly ExportCheck _checks;
     private readonly Func<Project, TimeSpan> _durationOf;
 
-    public ExportService(
+    public ExportFacade(
         ExportQueue queue,
         ExportCheck checks,
         Func<Project, TimeSpan>? durationOf = null)

@@ -19,12 +19,14 @@ public class SocialPreset : IExportPreset
 
     public ExportSettings CreateSettings(Project project)
     {
-        var max = TimeSpan.FromSeconds(90);
+        var builder = new ExportSettingsBuilder()
+            .LimitDuration(TimeSpan.FromSeconds(90))
+            .AudioBitrate(128);
 
         if (project.Settings.IsAudioOnly)
-            return new ExportSettings("mp3", 0, 0, 0, 0, 128, max, false);
+            return builder.Container("mp3").Build();
 
-        return new ExportSettings("mp4", 1080, 1920, 30, 8000, 128, max, false);
+        return builder.Container("mp4").VideoSize(1080, 1920, 30).VideoBitrate(8000).Build();
     }
 
     public long EstimateSizeBytes(ExportSettings settings, TimeSpan duration)

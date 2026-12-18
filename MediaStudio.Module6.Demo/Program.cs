@@ -66,6 +66,7 @@ Console.WriteLine();
 Stage3Queue.Run(promo, mona);
 Stage4Validation.Run();
 Stage4Service.Run();
+Stage5Builder.Run();
 
 // ---------- helpers ----------
 static void Show(Project project, TimeSpan duration)

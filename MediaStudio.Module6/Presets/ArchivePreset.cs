@@ -20,9 +20,13 @@ public class ArchivePreset : IExportPreset
     public ExportSettings CreateSettings(Project project)
     {
         var s = project.Settings;
-        return new ExportSettings(
-            "zip", s.Width, s.Height, s.FrameRate,
-            s.IsAudioOnly ? 0 : 50000, 320, null, true);
+        return new ExportSettingsBuilder()
+            .Container("zip")
+            .VideoSize(s.Width, s.Height, s.FrameRate)
+            .VideoBitrate(s.IsAudioOnly ? 0 : 50000)
+            .AudioBitrate(320)
+            .WithSourceAssets()
+            .Build();
     }
 
     /// <summary>Packaging adds about 5% on top of the render.</summary>
