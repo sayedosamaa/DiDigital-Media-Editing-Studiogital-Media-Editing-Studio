@@ -26,6 +26,21 @@ Data lives in memory and is re-seeded on every start. Demo accounts (sign in by 
 
 Roles are given **per project**, not per user (see Module 1).
 
+### Runnable scenarios (one per module)
+
+| Project | Patterns it shows |
+|---|---|
+| `MediaStudio.Module1.Demo` | Singleton, Builder, Proxy, Memento |
+| `MediaStudio.Module2.Tester` | Abstract Factory, Factory Method, Adapter (type or drag a file path) |
+| `MediaStudio.Module3.Tests` | Composite, Iterator, Flyweight + TimelineService |
+| `MediaStudio.Module4.Demo` | Command, Decorator |
+| `MediaStudio.Module5.Tests` | State, Observer |
+| `MediaStudio.Module6.Demo` | Strategy, Facade, Template Method, Chain of Responsibility, Observer, Builder |
+
+```bash
+dotnet run --project MediaStudio.Module1.Demo
+```
+
 ## Solution structure
 
 | Project | What it holds | Who touches it |
@@ -38,26 +53,31 @@ Roles are given **per project**, not per user (see Module 1).
 
 ## Design patterns — who uses what
 
-The course needs at least **7 distinct** GoF patterns across the three categories. A pattern used twice
-only counts once, so check this table before picking one and add yours when you start.
+**18 distinct GoF patterns** (4 creational, 6 structural, 8 behavioral); the course needs at least 7.
+The whole-system UML, one diagram per pattern, the full pattern matrix (problem, participants, scenario,
+benefit/trade-off) and a runnable scenario for each pattern are in **[docs/System-Design.html](docs/System-Design.html)**.
+A pattern used twice only counts once, so check this table before adding a new one.
 
-| Pattern | Category | Module | Where |
-|---|---|---|---|
-| Builder (+ Director) | Creational | 1 | `ProjectBuilder`, `ProjectTemplateDirector` |
-| Singleton | Creational | 1 | `SessionManager` |
-| Proxy (protection) | Structural | 1 | `ProjectServiceProxy` |
-| Memento | Behavioral | 1 | `Project` / `ProjectVersion` / `ProjectVersionHistory` |
-| *Suggested:* Factory Method | Creational | 2 | one importer per asset type (image, audio, video, text) |
-| *Suggested:* Composite | Structural | 3 | scenes → tracks → layers → clips tree |
-| Command | Behavioral | 4 | `IEditCommand` + Crop/Rotate/Volume/TextOverlay/AddEffect commands, `CommandHistory` |
-| Decorator | Structural | 4 | `IClipRenderer`, `ClipRenderer`, `EffectDecorator` + Grayscale/Blur/Fade effects |
-| State | Behavioral | 5 | `IReviewState`, `DraftState` / `InReviewState` / `ApprovedState` / `RejectedState` / `PublishedState`, `ReviewContext` |
-| Strategy | Behavioral | 6 | `IExportPreset`, `SocialPreset` / `WebPreset` / `ArchivePreset`, `PresetCatalog` |
-| Facade | Structural | 6 | `IExportService`, `ExportFacade` |
-| Builder | Creational | 6 | `ExportSettingsBuilder` builds `ExportSettings` (also used by Module 1) |
-| Template Method | Behavioral | 6 | `ExportRenderer`, `SocialRenderer` / `WebRenderer` / `ArchiveRenderer` |
-| Chain of Responsibility | Behavioral | 6 | `ExportCheck` → `PermissionCheck` → `ReviewStatusCheck` → `AssetsCheck` → `DurationCheck` |
-| Observer | Behavioral | 5 (6 reuses it) | `ISubject` / `IObserver` (Core), `ReviewContext` → `ReviewNotifier`; Module 6: ExportJob (Subject) → ExportPanel (Observer) |
+| # | Pattern | Category | Module | Main participants |
+|---|---|---|---|---|
+| 1 | Builder (+ Director) | Creational | 1 | `ProjectBuilder`, `ProjectTemplateDirector` → `Project` (Module 6 also has `ExportSettingsBuilder`; counted once) |
+| 2 | Singleton | Creational | Core (1) | `SessionManager` |
+| 3 | Abstract Factory | Creational | 2 | `IMediaFactory`, `Image/Audio/Video/TextMediaFactory`, client `ImporterFactory` |
+| 4 | Factory Method | Creational | 2 | `AssetImporter.CreateAsset`, `Image/Audio/Video/TextImporter` → `*Asset` |
+| 5 | Proxy (protection) | Structural | 1 | `IProjectService`, `ProjectService`, `ProjectServiceProxy` |
+| 6 | Composite | Structural | 3 | `ITimelineItem`, `TimelineGroup` (`Scene`, `Track`, `Layer`), `Clip` |
+| 7 | Decorator | Structural | 4 | `IClipRenderer`, `ClipRenderer`, `EffectDecorator` + Grayscale/Blur/Fade |
+| 8 | Facade | Structural | 6 | `IExportService` / `ExportFacade` |
+| 9 | Adapter | Structural | 2 | `IMetadataReader`, `*MetadataReader` → `System.Drawing`, `TagLib` |
+| 10 | Flyweight | Structural | 3 | `ClipStyleFactory`, `ClipStyle` |
+| 11 | Memento | Behavioral | 1 | `Project`, `ProjectVersion`, `ProjectVersionHistory` |
+| 12 | Command | Behavioral | 4 | `IEditCommand` + Crop/Rotate/Volume/TextOverlay/AddEffect, `CommandHistory` |
+| 13 | State | Behavioral | 5 | `ReviewContext`, `IReviewState`, Draft/InReview/Approved/Rejected/Published |
+| 14 | Strategy | Behavioral | 6 | `IExportPreset`, `Social/Web/ArchivePreset`, `PresetCatalog` |
+| 15 | Template Method | Behavioral | 6 | `ExportRenderer.Render`, `Social/Web/ArchiveRenderer` |
+| 16 | Chain of Responsibility | Behavioral | 6 | `ExportCheck` → Permission → ReviewStatus → Assets → Duration |
+| 17 | Observer | Behavioral | Core (5, 6) | `ISubject` / `IObserver`; `ReviewContext` → `ReviewNotifier`, `ExportJob` → `ExportPanel` |
+| 18 | Iterator | Behavioral | 3 | `ITimelineIterator`, `TimelineClipIterator` |
 
 ## Shared parts every module should reuse
 

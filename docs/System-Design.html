@@ -1,0 +1,1210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Design</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d2430; --muted: #5b6575; --line: #dde2ea;
+    --card: #f6f8fb; --accent: #2f5fd0; --code-bg: #0f1724; --code-fg: #e6edf7;
+    --c-creational: #1f8a4c; --c-structural: #b26a00; --c-behavioral: #7a3fc4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11151c; --fg: #e3e8ef; --muted: #9aa5b5; --line: #2a3240;
+      --card: #171d27; --accent: #7fa6ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 21px; margin: 44px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+  h3 { font-size: 16px; margin: 28px 0 6px; }
+  p, li { max-width: 90ch; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  nav { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 18px; }
+  nav ol { margin: 0; padding-inline-start: 20px; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 18px; font-size: 13.5px; }
+  th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+  th { background: var(--card); position: sticky; top: 0; }
+  code { font-family: Consolas, "Cascadia Code", monospace; font-size: 12.5px; background: var(--card);
+         border: 1px solid var(--line); border-radius: 4px; padding: 0 3px; }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 600; color: #fff; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .creational { background: var(--c-creational); }
+  .structural { background: var(--c-structural); }
+  .behavioral { background: var(--c-behavioral); }
+  .note { background: var(--card); border-inline-start: 4px solid var(--accent); padding: 10px 14px; border-radius: 4px; margin: 12px 0; }
+  .diagram { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow-x: auto; margin: 8px 0 4px; }
+  .diagram svg { max-width: none !important; height: auto; }
+  .zoom { font-size: 13px; color: var(--muted); }
+  .zoom button { font: inherit; padding: 1px 9px; margin-inline-end: 4px; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 18px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+  .card h3 { margin-top: 4px; }
+  .err { color: #c62828; font-size: 13px; }
+  @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { font-size: 11px; }
+    main { max-width: none; padding: 0; }
+    nav, .zoom { display: none; }
+    #participants, #matrix { break-before: page; }
+    h2, h3 { break-after: avoid; }
+    tr, .card, .note { break-inside: avoid; }
+    .grid { display: block; }
+    .card { margin-bottom: 10px; }
+    .diagram { overflow: visible; border: none; padding: 0; break-inside: avoid; }
+    .diagram svg { width: auto !important; max-width: 100% !important; max-height: 120mm; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Digital Media Editing &amp; Publishing Studio — System Design</h1>
+<p class="sub">C# / .NET 9 · WinForms · Design Patterns Projects 2026 · whole-system UML, pattern matrix and runnable scenarios</p>
+
+<div class="note">
+  <b>18 distinct GoF patterns</b> are used across the six modules —
+  <span class="tag creational">Creational</span> 4 ·
+  <span class="tag structural">Structural</span> 6 ·
+  <span class="tag behavioral">Behavioral</span> 8.
+  The course asks for at least 7 across the three categories; the rest are bonus patterns.
+  Each pattern is counted once (see <a href="#notes">notes</a> for Builder, which appears twice).
+</div>
+
+<nav>
+  <ol>
+    <li><a href="#architecture">Architecture: projects and dependencies</a></li>
+    <li><a href="#overview">System class diagram (major components)</a></li>
+    <li><a href="#participants">Pattern participants — one diagram per pattern</a></li>
+    <li><a href="#matrix">Pattern matrix</a></li>
+    <li><a href="#scenarios">Runnable scenarios for every pattern</a></li>
+    <li><a href="#notes">Notes for grading</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="architecture">1. Architecture: projects and dependencies</h2>
+<p>Each module is its own class library. <code>MediaStudio.Core</code> holds the shared contracts every module uses;
+<code>MediaStudio.App</code> is the single WinForms GUI and the composition root (<code>Program.cs</code>) that creates every
+service once and hands the GUI only interfaces.</p>
+<div class="zoom">Zoom: <button data-z="-">−</button><button data-z="+">+</button><button data-z="0">Fit</button></div>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+flowchart TB
+    App["MediaStudio.App<br/>WinForms GUI + Program.cs (composition root)"]
+    M1["Module 1<br/>Accounts & Projects"]
+    M2["Module 2<br/>Asset Import"]
+    M3["Module 3<br/>Timeline & Composition"]
+    M4["Module 4<br/>Editing & Undo/Redo"]
+    M5["Module 5<br/>Review & Publishing"]
+    M6["Module 6<br/>Export & Jobs"]
+    Core["MediaStudio.Core<br/>User · SessionManager · Project · ProjectRole<br/>IAsset · ISubject / IObserver · PermissionDeniedException"]
+    App --> M1 & M2 & M3 & M4 & M5 & M6
+    M4 --> M3
+    M6 --> M3 & M4 & M5
+    M1 & M2 & M3 & M4 & M5 & M6 --> Core
+</script>
+
+<!-- ============================================================ -->
+<h2 id="overview">2. System class diagram (major components)</h2>
+<p>The main class of every pattern and how the modules connect. Stereotypes give each class's role in its pattern;
+section 3 shows the full participants of each pattern. Arrows: <code>*--</code> composition, <code>o--</code> aggregation,
+<code>--&gt;</code> association, <code>..&gt;</code> dependency, <code>&lt;|--</code> inheritance, <code>&lt;|..</code> realization.</p>
+<div class="zoom">Zoom: <button data-z="-">−</button><button data-z="+">+</button><button data-z="0">Fit</button></div>
+<div class="diagram" data-scale="0.55"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    direction LR
+
+    %% ---------- Core ----------
+    class SessionManager {
+        <<Singleton>>
+        +Instance$ SessionManager
+        +CurrentUser User
+    }
+    class User
+    class Project {
+        <<Originator>>
+        +Members
+        +Assets
+        +History
+        +GetRoleOf(User) ProjectRole
+        ~CreateSnapshot() ProjectVersion
+        ~Restore(ProjectVersion)
+    }
+    class ProjectVersion {
+        <<Memento>>
+    }
+    class ProjectVersionHistory {
+        <<Caretaker>>
+    }
+    class IAsset {
+        <<interface>>
+    }
+    class ISubject {
+        <<interface>>
+        +Attach(IObserver)
+        +Notify()
+    }
+    class IObserver {
+        <<interface>>
+        +Update(ISubject)
+    }
+
+    %% ---------- Module 1 ----------
+    class IProjectService {
+        <<Proxy Subject>>
+    }
+    class ProjectServiceProxy {
+        <<Proxy>>
+    }
+    class ProjectService {
+        <<RealSubject>>
+    }
+    class ProjectTemplateDirector {
+        <<Director>>
+    }
+    class ProjectBuilder {
+        <<Builder>>
+    }
+
+    %% ---------- Module 2 ----------
+    class AssetService
+    class ImporterFactory {
+        <<AF Client>>
+    }
+    class IMediaFactory {
+        <<AbstractFactory>>
+    }
+    class AssetImporter {
+        <<Creator>>
+        #CreateAsset()* IAsset
+    }
+    class IMetadataReader {
+        <<Adapter Target>>
+    }
+
+    %% ---------- Module 3 ----------
+    class TimelineService
+    class ITimelineItem {
+        <<Component>>
+    }
+    class TimelineGroup {
+        <<Composite>>
+    }
+    class Clip {
+        <<Leaf>>
+    }
+    class ClipStyleFactory {
+        <<FlyweightFactory>>
+    }
+    class TimelineClipIterator {
+        <<Iterator>>
+    }
+
+    %% ---------- Module 4 ----------
+    class EditingService
+    class CommandHistory {
+        <<Invoker>>
+    }
+    class IEditCommand {
+        <<Command>>
+    }
+    class EditableClip {
+        <<Receiver>>
+    }
+    class IClipRenderer {
+        <<Decorator Component>>
+    }
+    class EffectDecorator {
+        <<Decorator>>
+    }
+
+    %% ---------- Module 5 ----------
+    class ReviewService
+    class ReviewContext {
+        <<State Context + Subject>>
+    }
+    class IReviewState {
+        <<State>>
+    }
+    class ReviewNotifier {
+        <<Observer>>
+    }
+
+    %% ---------- Module 6 ----------
+    class ExportFacade {
+        <<Facade>>
+    }
+    class ExportCheck {
+        <<Handler>>
+    }
+    class ExportQueue
+    class ExportJob {
+        <<Subject>>
+    }
+    class IExportPreset {
+        <<Strategy>>
+    }
+    class ExportRenderer {
+        <<AbstractClass>>
+        +Render() template method
+    }
+
+    %% ---------- Relationships ----------
+    SessionManager --> "0..1" User
+    Project *-- ProjectVersionHistory
+    ProjectVersionHistory o-- "*" ProjectVersion
+    Project ..> ProjectVersion : creates
+    Project o-- "*" IAsset
+
+    IProjectService <|.. ProjectServiceProxy
+    IProjectService <|.. ProjectService
+    ProjectServiceProxy --> ProjectService : _real
+    ProjectServiceProxy ..> SessionManager
+    ProjectService --> ProjectTemplateDirector
+    ProjectTemplateDirector ..> ProjectBuilder
+    ProjectBuilder ..> Project : builds
+
+    AssetService --> ImporterFactory
+    AssetService ..> Project : AddAsset
+    ImporterFactory o-- "4" IMediaFactory
+    IMediaFactory ..> AssetImporter : creates
+    AssetImporter --> IMetadataReader
+    AssetImporter ..> IAsset : creates
+
+    TimelineService o-- "*" TimelineGroup : one Scene per project
+    ITimelineItem <|.. TimelineGroup
+    ITimelineItem <|.. Clip
+    TimelineGroup o-- "*" ITimelineItem
+    Clip --> IAsset
+    Clip ..> ClipStyleFactory
+    TimelineClipIterator ..> ITimelineItem : walks
+    TimelineService ..> SessionManager
+
+    EditingService --> CommandHistory
+    EditingService ..> TimelineClipIterator
+    CommandHistory o-- "*" IEditCommand
+    IEditCommand --> EditableClip
+    EditableClip --> Clip
+    EditableClip --> IClipRenderer : Effects
+    IClipRenderer <|.. EffectDecorator
+    EffectDecorator --> IClipRenderer : inner
+
+    ReviewService o-- "*" ReviewContext
+    ReviewContext --> IReviewState
+    ISubject <|.. ReviewContext
+    IObserver <|.. ReviewNotifier
+    ReviewContext ..> ReviewNotifier : notifies
+
+    ExportFacade --> ExportCheck : chain
+    ExportFacade --> ExportQueue
+    ExportFacade ..> TimelineService : length
+    ExportCheck ..> ReviewService : review status
+    ExportQueue o-- "*" ExportJob
+    ExportQueue ..> ExportRenderer
+    ExportJob --> IExportPreset
+    ISubject <|.. ExportJob
+</script>
+
+<!-- ============================================================ -->
+<h2 id="participants">3. Pattern participants — one diagram per pattern</h2>
+<p>Each card shows the concrete classes playing each role, with the stereotype of that role.</p>
+
+<div class="grid">
+
+<div class="card">
+<h3>1. Builder <span class="tag creational">Creational</span> — Module 1</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class ProjectTemplateDirector {
+        <<Director>>
+        +Construct(builder, template, name, owner, visibility) Project
+    }
+    class ProjectBuilder {
+        <<Builder>>
+        +WithName(string) ProjectBuilder
+        +OwnedBy(User) ProjectBuilder
+        +WithSettings(ProjectSettings) ProjectBuilder
+        +AddMember(User, ProjectRole) ProjectBuilder
+        +Build() Project
+    }
+    class Project {
+        <<Product>>
+    }
+    class ProjectService {
+        <<Client>>
+    }
+    ProjectService --> ProjectTemplateDirector
+    ProjectTemplateDirector ..> ProjectBuilder : directs
+    ProjectBuilder ..> Project : builds
+</script>
+</div>
+
+<div class="card">
+<h3>2. Singleton <span class="tag creational">Creational</span> — Core (Module 1)</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class SessionManager {
+        <<Singleton>>
+        -Lazy~SessionManager~ _instance$
+        +SessionManager Instance$
+        +User? CurrentUser
+        -SessionManager()
+        +Login(User) void
+        +Logout() void
+    }
+    class AccountService
+    class ProjectServiceProxy
+    class AssetService
+    class TimelineService
+    class EditingService
+    class ReviewService
+    class ExportFacade
+    AccountService ..> SessionManager : login/logout
+    ProjectServiceProxy ..> SessionManager
+    AssetService ..> SessionManager
+    TimelineService ..> SessionManager
+    EditingService ..> SessionManager
+    ReviewService ..> SessionManager
+    ExportFacade ..> SessionManager
+</script>
+</div>
+
+<div class="card">
+<h3>3. Abstract Factory <span class="tag creational">Creational</span> — Module 2</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class ImporterFactory {
+        <<Client>>
+        +GetFactory(path) IMediaFactory
+        +ImportFile(path) IAsset
+    }
+    class IMediaFactory {
+        <<AbstractFactory>>
+        +CreateImporter() IImporter
+        +CreateValidator() IAssetValidator
+        +CreateMetadataReader() IMetadataReader
+    }
+    class ImageMediaFactory {
+        <<ConcreteFactory>>
+    }
+    class AudioMediaFactory {
+        <<ConcreteFactory>>
+    }
+    class VideoMediaFactory {
+        <<ConcreteFactory>>
+    }
+    class TextMediaFactory {
+        <<ConcreteFactory>>
+    }
+    class IImporter {
+        <<AbstractProduct>>
+    }
+    class IAssetValidator {
+        <<AbstractProduct>>
+    }
+    class IMetadataReader {
+        <<AbstractProduct>>
+    }
+    ImporterFactory o-- IMediaFactory
+    IMediaFactory <|.. ImageMediaFactory
+    IMediaFactory <|.. AudioMediaFactory
+    IMediaFactory <|.. VideoMediaFactory
+    IMediaFactory <|.. TextMediaFactory
+    IMediaFactory ..> IImporter
+    IMediaFactory ..> IAssetValidator
+    IMediaFactory ..> IMetadataReader
+</script>
+</div>
+
+<div class="card">
+<h3>4. Factory Method <span class="tag creational">Creational</span> — Module 2</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class AssetImporter {
+        <<Creator>>
+        +Import(path) IAsset
+        #CreateAsset(name, path, size, metadata, duration)* IAsset
+    }
+    class ImageImporter {
+        <<ConcreteCreator>>
+    }
+    class AudioImporter {
+        <<ConcreteCreator>>
+    }
+    class VideoImporter {
+        <<ConcreteCreator>>
+    }
+    class TextImporter {
+        <<ConcreteCreator>>
+    }
+    class IAsset {
+        <<Product>>
+    }
+    class AssetBase
+    class ImageAsset {
+        <<ConcreteProduct>>
+    }
+    class AudioAsset {
+        <<ConcreteProduct>>
+    }
+    class VideoAsset {
+        <<ConcreteProduct>>
+    }
+    class TextAsset {
+        <<ConcreteProduct>>
+    }
+    AssetImporter <|-- ImageImporter
+    AssetImporter <|-- AudioImporter
+    AssetImporter <|-- VideoImporter
+    AssetImporter <|-- TextImporter
+    IAsset <|.. AssetBase
+    AssetBase <|-- ImageAsset
+    AssetBase <|-- AudioAsset
+    AssetBase <|-- VideoAsset
+    AssetBase <|-- TextAsset
+    ImageImporter ..> ImageAsset
+    AudioImporter ..> AudioAsset
+    VideoImporter ..> VideoAsset
+    TextImporter ..> TextAsset
+</script>
+</div>
+
+<div class="card">
+<h3>5. Proxy (protection) <span class="tag structural">Structural</span> — Module 1</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class IProjectService {
+        <<Subject>>
+        +CreateProject(...) Project
+        +Rename(Project, string) void
+        +AddMember(...) void
+        +SaveVersion(...) ProjectVersion
+        +RestoreVersion(...) void
+    }
+    class ProjectService {
+        <<RealSubject>>
+    }
+    class ProjectServiceProxy {
+        <<Proxy>>
+        -IProjectService _real
+        -RequireRole(Project, action, roles) void
+    }
+    class ProjectWorkspaceForm {
+        <<Client>>
+    }
+    IProjectService <|.. ProjectService
+    IProjectService <|.. ProjectServiceProxy
+    ProjectServiceProxy --> IProjectService : _real
+    ProjectWorkspaceForm --> IProjectService
+    ProjectServiceProxy ..> PermissionDeniedException : throws
+</script>
+</div>
+
+<div class="card">
+<h3>6. Composite <span class="tag structural">Structural</span> — Module 3</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class ITimelineItem {
+        <<Component>>
+        +Name
+        +IsEnabled
+        +Children
+        +End TimeSpan
+        +ClipCount int
+        +Describe(depth) string
+    }
+    class TimelineGroup {
+        <<Composite>>
+        +Add(ITimelineItem)
+        +Move(ITimelineItem, index)
+        +FindParentOf(ITimelineItem)
+        #CanContain(ITimelineItem)* bool
+    }
+    class Scene
+    class Track
+    class Layer
+    class Clip {
+        <<Leaf>>
+        +Start
+        +TrimIn
+        +TrimOut
+        +MoveTo(TimeSpan)
+        +Trim(TimeSpan, TimeSpan)
+    }
+    ITimelineItem <|.. TimelineGroup
+    ITimelineItem <|.. Clip
+    TimelineGroup <|-- Scene
+    TimelineGroup <|-- Track
+    TimelineGroup <|-- Layer
+    TimelineGroup o-- "*" ITimelineItem : children
+</script>
+</div>
+
+<div class="card">
+<h3>7. Decorator <span class="tag structural">Structural</span> — Module 4</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class IClipRenderer {
+        <<Component>>
+        +Render() string
+    }
+    class ClipRenderer {
+        <<ConcreteComponent>>
+    }
+    class EffectDecorator {
+        <<Decorator>>
+        -IClipRenderer _inner
+        +EffectName* string
+    }
+    class GrayscaleEffect {
+        <<ConcreteDecorator>>
+    }
+    class BlurEffect {
+        <<ConcreteDecorator>>
+    }
+    class FadeEffect {
+        <<ConcreteDecorator>>
+    }
+    class EffectCatalog {
+        +Wrap(name, inner)$ IClipRenderer
+    }
+    class EditableClip {
+        +Effects IClipRenderer
+    }
+    IClipRenderer <|.. ClipRenderer
+    IClipRenderer <|.. EffectDecorator
+    EffectDecorator --> IClipRenderer : wraps
+    EffectDecorator <|-- GrayscaleEffect
+    EffectDecorator <|-- BlurEffect
+    EffectDecorator <|-- FadeEffect
+    EffectCatalog ..> EffectDecorator
+    EditableClip --> IClipRenderer
+</script>
+</div>
+
+<div class="card">
+<h3>8. Facade <span class="tag structural">Structural</span> — Module 6</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class IExportService {
+        <<Facade interface>>
+        +Request(Project, PresetKind, IObserver) ExportJob
+        +Cancel(ExportJob)
+        +Retry(ExportJob)
+        +DurationOf(Project) TimeSpan
+    }
+    class ExportFacade {
+        <<Facade>>
+    }
+    class ExportPanel {
+        <<Client>>
+    }
+    class PresetCatalog
+    class ExportCheck
+    class ExportQueue
+    class ExportJob
+    IExportService <|.. ExportFacade
+    ExportPanel --> IExportService
+    ExportFacade ..> PresetCatalog
+    ExportFacade --> ExportCheck
+    ExportFacade --> ExportQueue
+    ExportFacade ..> ExportJob : creates
+</script>
+</div>
+
+<div class="card">
+<h3>9. Adapter <span class="tag structural">Structural</span> — Module 2</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class AssetImporter {
+        <<Client>>
+    }
+    class IMetadataReader {
+        <<Target>>
+        +Read(path) IDictionary
+    }
+    class ImageMetadataReader {
+        <<Adapter>>
+    }
+    class AudioMetadataReader {
+        <<Adapter>>
+    }
+    class VideoMetadataReader {
+        <<Adapter>>
+    }
+    class TextMetadataReader {
+        <<Adapter>>
+    }
+    class DrawingImage["System.Drawing.Image"] {
+        <<Adaptee>>
+    }
+    class TagLibFile["TagLib.File"] {
+        <<Adaptee>>
+    }
+    AssetImporter --> IMetadataReader
+    IMetadataReader <|.. ImageMetadataReader
+    IMetadataReader <|.. AudioMetadataReader
+    IMetadataReader <|.. VideoMetadataReader
+    IMetadataReader <|.. TextMetadataReader
+    ImageMetadataReader ..> DrawingImage
+    AudioMetadataReader ..> TagLibFile
+    VideoMetadataReader ..> TagLibFile
+</script>
+</div>
+
+<div class="card">
+<h3>10. Flyweight <span class="tag structural">Structural</span> — Module 3</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class ClipStyleFactory {
+        <<FlyweightFactory>>
+        -Dictionary~string,ClipStyle~ _styles
+        +GetStyle(format, resolution) ClipStyle
+    }
+    class ClipStyle {
+        <<Flyweight>>
+        +Format
+        +Resolution
+    }
+    class Clip {
+        <<Client>>
+        +Start
+        +TrimIn
+        +TrimOut
+        +Style ClipStyle
+    }
+    ClipStyleFactory o-- "*" ClipStyle : shared
+    Clip ..> ClipStyleFactory : asks
+    Clip --> ClipStyle : shares
+</script>
+</div>
+
+<div class="card">
+<h3>11. Memento <span class="tag behavioral">Behavioral</span> — Module 1</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class Project {
+        <<Originator>>
+        ~CreateSnapshot(label, author) ProjectVersion
+        ~Restore(ProjectVersion) void
+    }
+    class ProjectVersion {
+        <<Memento>>
+        +Number
+        +Label
+        ~Name
+        ~Description
+        ~Settings
+    }
+    class ProjectVersionHistory {
+        <<Caretaker>>
+        ~Add(ProjectVersion)
+        +Get(number) ProjectVersion
+    }
+    class ProjectService {
+        <<drives Save/Restore>>
+    }
+    Project ..> ProjectVersion : creates / restores
+    Project *-- ProjectVersionHistory
+    ProjectVersionHistory o-- "*" ProjectVersion
+    ProjectService ..> Project
+</script>
+</div>
+
+<div class="card">
+<h3>12. Command <span class="tag behavioral">Behavioral</span> — Module 4</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class IEditCommand {
+        <<Command>>
+        +Description
+        +Execute()
+        +Undo()
+    }
+    class CropCommand {
+        <<ConcreteCommand>>
+    }
+    class RotateCommand {
+        <<ConcreteCommand>>
+    }
+    class VolumeCommand {
+        <<ConcreteCommand>>
+    }
+    class TextOverlayCommand {
+        <<ConcreteCommand>>
+    }
+    class AddEffectCommand {
+        <<ConcreteCommand>>
+    }
+    class CommandHistory {
+        <<Invoker>>
+        +Execute(IEditCommand)
+        +Undo() bool
+        +Redo() bool
+    }
+    class EditableClip {
+        <<Receiver>>
+    }
+    class ClipEditorControl {
+        <<Client>>
+    }
+    IEditCommand <|.. CropCommand
+    IEditCommand <|.. RotateCommand
+    IEditCommand <|.. VolumeCommand
+    IEditCommand <|.. TextOverlayCommand
+    IEditCommand <|.. AddEffectCommand
+    CommandHistory o-- "*" IEditCommand : undo / redo stacks
+    CropCommand --> EditableClip
+    ClipEditorControl ..> IEditCommand : creates
+    ClipEditorControl ..> CommandHistory : via EditingService
+</script>
+</div>
+
+<div class="card">
+<h3>13. State <span class="tag behavioral">Behavioral</span> — Module 5</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class ReviewContext {
+        <<Context>>
+        +Status
+        +History
+        ~Submit(user, comment)
+        ~Approve(user, comment)
+        ~Reject(user, comment)
+        ~Publish(user, comment)
+    }
+    class IReviewState {
+        <<State>>
+    }
+    class ReviewState {
+        <<abstract>>
+    }
+    class DraftState
+    class InReviewState
+    class ApprovedState
+    class RejectedState
+    class PublishedState
+    class ReviewService {
+        <<Client>>
+    }
+    ReviewContext --> IReviewState : current
+    IReviewState <|.. ReviewState
+    ReviewState <|-- DraftState
+    ReviewState <|-- InReviewState
+    ReviewState <|-- ApprovedState
+    ReviewState <|-- RejectedState
+    ReviewState <|-- PublishedState
+    ReviewService o-- "*" ReviewContext : one per project
+</script>
+</div>
+
+<div class="card">
+<h3>14. Strategy <span class="tag behavioral">Behavioral</span> — Module 6</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class IExportPreset {
+        <<Strategy>>
+        +CreateSettings(Project) ExportSettings
+        +EstimateSizeBytes(settings, duration) long
+        +BuildFileName(Project) string
+    }
+    class SocialPreset {
+        <<ConcreteStrategy>>
+    }
+    class WebPreset {
+        <<ConcreteStrategy>>
+    }
+    class ArchivePreset {
+        <<ConcreteStrategy>>
+    }
+    class PresetCatalog {
+        +Get(PresetKind)$ IExportPreset
+    }
+    class ExportJob {
+        <<Context>>
+        +Preset
+        +Settings
+    }
+    IExportPreset <|.. SocialPreset
+    IExportPreset <|.. WebPreset
+    IExportPreset <|.. ArchivePreset
+    PresetCatalog o-- IExportPreset
+    ExportJob --> IExportPreset
+</script>
+</div>
+
+<div class="card">
+<h3>15. Template Method <span class="tag behavioral">Behavioral</span> — Module 6</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class ExportRenderer {
+        <<AbstractClass>>
+        +Render(job, token) ExportSummary
+        #RenderLabel(job)* string
+        #FinishLabel(job)* string
+        #AddWarnings(job, warnings)
+        #ExtraBytes(job) long
+    }
+    class SocialRenderer {
+        <<ConcreteClass>>
+    }
+    class WebRenderer {
+        <<ConcreteClass>>
+    }
+    class ArchiveRenderer {
+        <<ConcreteClass>>
+    }
+    class RendererRouter {
+        +Render(job, token) ExportSummary
+    }
+    class IExportRenderer {
+        <<interface>>
+    }
+    IExportRenderer <|.. ExportRenderer
+    IExportRenderer <|.. RendererRouter
+    ExportRenderer <|-- SocialRenderer
+    ExportRenderer <|-- WebRenderer
+    ExportRenderer <|-- ArchiveRenderer
+    RendererRouter o-- "3" ExportRenderer : by preset
+</script>
+</div>
+
+<div class="card">
+<h3>16. Chain of Responsibility <span class="tag behavioral">Behavioral</span> — Module 6</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class ExportCheck {
+        <<Handler>>
+        -ExportCheck? _next
+        +SetNext(ExportCheck) ExportCheck
+        +Check(ExportRequest)
+        #Verify(ExportRequest)*
+    }
+    class PermissionCheck {
+        <<ConcreteHandler>>
+    }
+    class ReviewStatusCheck {
+        <<ConcreteHandler>>
+    }
+    class AssetsCheck {
+        <<ConcreteHandler>>
+    }
+    class DurationCheck {
+        <<ConcreteHandler>>
+    }
+    class ExportRequest {
+        <<record>>
+    }
+    class ExportFacade {
+        <<Client>>
+    }
+    ExportCheck <|-- PermissionCheck
+    ExportCheck <|-- ReviewStatusCheck
+    ExportCheck <|-- AssetsCheck
+    ExportCheck <|-- DurationCheck
+    ExportCheck --> ExportCheck : _next
+    ExportCheck ..> ExportRequest
+    ExportFacade --> ExportCheck : first link
+</script>
+</div>
+
+<div class="card">
+<h3>17. Observer <span class="tag behavioral">Behavioral</span> — Core, used by Modules 5 and 6</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class ISubject {
+        <<Subject>>
+        +Attach(IObserver)
+        +Detach(IObserver)
+        +Notify()
+    }
+    class IObserver {
+        <<Observer>>
+        +Update(ISubject)
+    }
+    class ReviewContext {
+        <<ConcreteSubject>>
+    }
+    class ReviewNotifier {
+        <<ConcreteObserver>>
+    }
+    class ExportJob {
+        <<ConcreteSubject>>
+    }
+    class ExportPanel {
+        <<ConcreteObserver>>
+    }
+    ISubject <|.. ReviewContext
+    ISubject <|.. ExportJob
+    IObserver <|.. ReviewNotifier
+    IObserver <|.. ExportPanel
+    ISubject o-- "*" IObserver
+</script>
+</div>
+
+<div class="card">
+<h3>18. Iterator <span class="tag behavioral">Behavioral</span> — Module 3</h3>
+<div class="diagram" data-scale="1"></div>
+<script type="text/plain" class="mmd">
+classDiagram
+    class ITimelineIterator {
+        <<Iterator>>
+        +HasNext() bool
+        +Next() Clip
+    }
+    class TimelineClipIterator {
+        <<ConcreteIterator>>
+        -Stack~ITimelineItem~ _pending
+        -bool _enabledOnly
+    }
+    class ITimelineItem {
+        <<Aggregate>>
+        +Children
+    }
+    class EditingService {
+        <<Client>>
+        +GetClips(Scene)
+    }
+    class TimelineService {
+        <<Client>>
+    }
+    class TimelineControlForm {
+        <<Client>>
+    }
+    ITimelineIterator <|.. TimelineClipIterator
+    TimelineClipIterator ..> ITimelineItem : walks children
+    EditingService ..> TimelineClipIterator
+    TimelineService ..> TimelineClipIterator
+    TimelineControlForm ..> TimelineClipIterator
+</script>
+</div>
+
+</div>
+
+<!-- ============================================================ -->
+<h2 id="matrix">4. Pattern matrix</h2>
+<table>
+<tr><th>#</th><th>Pattern</th><th>Module</th><th>Design problem</th><th>Participating classes</th><th>Usage scenario</th><th>Benefit / trade-off</th></tr>
+
+<tr><td>1</td><td><b>Builder</b><br><span class="tag creational">Creational</span></td><td>1</td>
+<td>A valid project needs a name, an owner who is also its Owner member, settings and a first version; filling fields one by one lets half-built projects escape.</td>
+<td>Builder <code>ProjectBuilder</code>; Director <code>ProjectTemplateDirector</code>; Product <code>Project</code>; Client <code>ProjectService</code></td>
+<td><i>New project → Social video</i>: the Director sets 1080×1920 and a description, the Builder validates, adds the Owner and saves v1.</td>
+<td>All creation rules in one place; new templates are one more recipe. / One more class to keep in sync with <code>Project</code>.</td></tr>
+
+<tr><td>2</td><td><b>Singleton</b><br><span class="tag creational">Creational</span></td><td>Core (1)</td>
+<td>Every module must agree on one signed-in user without passing it through every constructor.</td>
+<td><code>SessionManager</code> (private ctor, <code>Lazy&lt;T&gt;</code>); used by Account, Project proxy, Asset, Timeline, Editing, Review and Export services</td>
+<td>Sign in as Sara → every service reads <code>SessionManager.Instance.CurrentUser</code> to check her Reviewer role.</td>
+<td>One shared, lazily created, thread-safe session. / Global state makes tests depend on who is logged in.</td></tr>
+
+<tr><td>3</td><td><b>Abstract Factory</b><br><span class="tag creational">Creational</span></td><td>2</td>
+<td>Each media type needs an importer, a validator and a metadata reader that belong together; mixing them across types must be impossible.</td>
+<td>AbstractFactory <code>IMediaFactory</code>; ConcreteFactories <code>Image/Audio/Video/TextMediaFactory</code>; Products <code>IImporter</code>, <code>IAssetValidator</code>, <code>IMetadataReader</code>; Client <code>ImporterFactory</code></td>
+<td>Import <code>song.wav</code> → <code>AudioMediaFactory</code> is chosen → its validator, then its importer with its reader.</td>
+<td>Consistent families; a new media type is one new factory. / Adding a new product kind changes every factory.</td></tr>
+
+<tr><td>4</td><td><b>Factory Method</b><br><span class="tag creational">Creational</span></td><td>2</td>
+<td>The import steps are identical for every type; only the asset class created at the end differs.</td>
+<td>Creator <code>AssetImporter.CreateAsset</code>; ConcreteCreators <code>Image/Audio/Video/TextImporter</code>; Product <code>IAsset</code>; ConcreteProducts <code>Image/Audio/Video/TextAsset</code></td>
+<td><code>AudioImporter.Import</code> runs the shared steps, then <code>CreateAsset</code> returns an <code>AudioAsset</code> with duration and bitrate.</td>
+<td>No duplicated import code; callers only see <code>IAsset</code>. / One importer subclass per asset type.</td></tr>
+
+<tr><td>5</td><td><b>Proxy</b> (protection)<br><span class="tag structural">Structural</span></td><td>1</td>
+<td>Every project operation must respect the member's role; checks scattered in forms are easy to forget.</td>
+<td>Subject <code>IProjectService</code>; RealSubject <code>ProjectService</code>; Proxy <code>ProjectServiceProxy</code>; Client: workspace forms</td>
+<td>Sara (Reviewer) clicks <i>Rename</i> → proxy throws <code>PermissionDeniedException</code>; the real service is never called.</td>
+<td>Permissions in one place; the GUI cannot bypass them (mutations are <code>internal</code>). / Every new method must be added to the proxy too.</td></tr>
+
+<tr><td>6</td><td><b>Composite</b><br><span class="tag structural">Structural</span></td><td>3</td>
+<td>A timeline is a tree (scenes → tracks → layers → clips); length, clip count, enable/disable and printing must work the same on one clip or a whole branch.</td>
+<td>Component <code>ITimelineItem</code>; Composite <code>TimelineGroup</code> (<code>Scene</code>, <code>Track</code>, <code>Layer</code>); Leaf <code>Clip</code></td>
+<td>Disable the <i>Music</i> layer → <code>scene.End</code> ignores its clips; the composition tree and the timeline grey it out.</td>
+<td>Uniform treatment, any nesting depth. / Child rules (Layer holds only clips) are checked at run time, not by the compiler.</td></tr>
+
+<tr><td>7</td><td><b>Decorator</b><br><span class="tag structural">Structural</span></td><td>4</td>
+<td>Effects stack in any order and number on a clip; a subclass for every combination is impossible.</td>
+<td>Component <code>IClipRenderer</code>; ConcreteComponent <code>ClipRenderer</code>; Decorator <code>EffectDecorator</code>; ConcreteDecorators <code>Grayscale/Blur/FadeEffect</code>; <code>EffectCatalog</code></td>
+<td>Add Grayscale then Blur to <i>intro</i> → renders “intro + Grayscale + Blur”; Undo removes the outer layer.</td>
+<td>Effects combine freely at run time, the clip is never changed (non-destructive). / Many small objects; order matters.</td></tr>
+
+<tr><td>8</td><td><b>Facade</b><br><span class="tag structural">Structural</span></td><td>6</td>
+<td>Exporting involves presets, a chain of checks, a background queue and job observers; the GUI should not orchestrate all of them.</td>
+<td>Facade <code>IExportService</code> / <code>ExportFacade</code>; subsystem <code>PresetCatalog</code>, <code>ExportCheck</code> chain, <code>ExportQueue</code>, <code>ExportJob</code>; Client <code>ExportPanel</code></td>
+<td><i>Export → Social</i>: one <code>Request</code> call picks the preset, runs the checks, queues the job and attaches the panel as observer.</td>
+<td>Simple API for the GUI; subsystem can change freely. / The facade grows with every new export feature.</td></tr>
+
+<tr><td>9</td><td><b>Adapter</b><br><span class="tag structural">Structural</span></td><td>2</td>
+<td>Metadata comes from libraries with different APIs (<code>System.Drawing</code>, <code>TagLib</code>); importers must not depend on them.</td>
+<td>Target <code>IMetadataReader</code>; Adapters <code>Image/Audio/Video/TextMetadataReader</code>; Adaptees <code>System.Drawing.Image</code>, <code>TagLib.File</code>; Client <code>AssetImporter</code></td>
+<td>Import <code>clip.mp4</code> → <code>VideoMetadataReader</code> wraps <code>TagLib.File</code> and returns width, height and duration as a dictionary.</td>
+<td>Swap a library by changing one adapter. / Extra layer; values become strings.</td></tr>
+
+<tr><td>10</td><td><b>Flyweight</b><br><span class="tag structural">Structural</span></td><td>3</td>
+<td>Many clips share the same format/resolution style; one object per clip wastes memory.</td>
+<td>FlyweightFactory <code>ClipStyleFactory</code>; Flyweight <code>ClipStyle</code> (intrinsic: format, resolution); Client <code>Clip</code> (extrinsic: start, trim)</td>
+<td>Two clips of the same format and size (e.g. two 1920×1080 PNGs) share one <code>ClipStyle</code>; <code>Module3.Tests</code> checks it with <code>ReferenceEquals</code>.</td>
+<td>Shared immutable state, less memory. / Only worth it with many clips; factory adds a lookup.</td></tr>
+
+<tr><td>11</td><td><b>Memento</b><br><span class="tag behavioral">Behavioral</span></td><td>1</td>
+<td>“Editable versions”: save the project's content and restore it later without exposing <code>Project</code>'s internals.</td>
+<td>Originator <code>Project</code>; Memento <code>ProjectVersion</code> (state <code>internal</code>); Caretaker <code>ProjectVersionHistory</code>; driven by <code>ProjectService</code></td>
+<td>Mona renames and saves v2 → restores v1 → the old name returns; both versions remain.</td>
+<td>Restore any version without breaking encapsulation. / Snapshots grow with the project; captures name, description and settings only.</td></tr>
+
+<tr><td>12</td><td><b>Command</b><br><span class="tag behavioral">Behavioral</span></td><td>4</td>
+<td>Creators experiment with edits and need a reversible history.</td>
+<td>Command <code>IEditCommand</code>; ConcreteCommands <code>Crop/Rotate/Volume/TextOverlay/AddEffectCommand</code>; Invoker <code>CommandHistory</code>; Receiver <code>EditableClip</code>; Client <code>ClipEditorControl</code></td>
+<td>Rotate 90°, add Fade, Undo, Redo → history list shows done/undone edits; kept per project by <code>EditingSessions</code>.</td>
+<td>Undo/redo for free; edits are objects that can be listed. / One class per edit type; each must undo exactly.</td></tr>
+
+<tr><td>13</td><td><b>State</b><br><span class="tag behavioral">Behavioral</span></td><td>5</td>
+<td>Allowed actions depend on the review status (e.g. publish only after approval); <code>if/switch</code> on status everywhere is fragile.</td>
+<td>Context <code>ReviewContext</code>; State <code>IReviewState</code>/<code>ReviewState</code>; ConcreteStates <code>Draft/InReview/Approved/Rejected/PublishedState</code>; Client <code>ReviewService</code></td>
+<td>Draft → Submit → In review → Reject (“music too loud”) → Submit → Approve → Publish; publishing from Draft is refused.</td>
+<td>Each status owns its rules; illegal transitions are impossible. / One class per state.</td></tr>
+
+<tr><td>14</td><td><b>Strategy</b><br><span class="tag behavioral">Behavioral</span></td><td>6</td>
+<td>Social, web and archive exports differ in size, codec, bitrate, file name and limits.</td>
+<td>Strategy <code>IExportPreset</code>; ConcreteStrategies <code>Social/Web/ArchivePreset</code>; <code>PresetCatalog</code>; Context <code>ExportJob</code></td>
+<td>Choose <i>Social</i> → vertical 1080×1920 MP4, max 90 s; <i>Archive</i> → full quality with source assets.</td>
+<td>New preset = new class, no <code>switch</code>. / The client must know which preset to pick.</td></tr>
+
+<tr><td>15</td><td><b>Template Method</b><br><span class="tag behavioral">Behavioral</span></td><td>6</td>
+<td>Every render runs the same steps (check sources, render, mix audio, finish, summary) with a few preset-specific details.</td>
+<td>AbstractClass <code>ExportRenderer.Render</code>; hooks <code>RenderLabel</code>, <code>FinishLabel</code>, <code>AddWarnings</code>, <code>ExtraBytes</code>; ConcreteClasses <code>Social/Web/ArchiveRenderer</code>; <code>RendererRouter</code></td>
+<td>A Web export of a 4K project runs the shared steps and adds the warning “Scaled down from 3840x2160”.</td>
+<td>The algorithm is written once; subclasses only fill gaps. / Inheritance ties renderers to the base class.</td></tr>
+
+<tr><td>16</td><td><b>Chain of Responsibility</b><br><span class="tag behavioral">Behavioral</span></td><td>6</td>
+<td>An export must pass several independent checks; the list and order should be easy to change.</td>
+<td>Handler <code>ExportCheck</code>; ConcreteHandlers <code>PermissionCheck → ReviewStatusCheck → AssetsCheck → DurationCheck</code>; Request <code>ExportRequest</code>; built in <code>Program.cs</code></td>
+<td>Ahmed (Editor) exports → <code>PermissionCheck</code> stops the chain with a clear reason; an unapproved Social export stops at <code>ReviewStatusCheck</code>.</td>
+<td>Checks are independent and reorderable. / The order matters and is only visible where the chain is built.</td></tr>
+
+<tr><td>17</td><td><b>Observer</b><br><span class="tag behavioral">Behavioral</span></td><td>Core (5, 6)</td>
+<td>Others must react when a review status or an export job changes, without the subject knowing who they are.</td>
+<td>Subject <code>ISubject</code>; Observer <code>IObserver</code> (both in Core); ConcreteSubjects <code>ReviewContext</code>, <code>ExportJob</code>; ConcreteObservers <code>ReviewNotifier</code>, <code>ExportPanel</code></td>
+<td>Sara approves → every member gets a notification; an export job's progress bar moves as the background queue reports.</td>
+<td>Loose coupling, one interface reused by two modules. / Update order and threading must be handled by observers.</td></tr>
+
+<tr><td>18</td><td><b>Iterator</b><br><span class="tag behavioral">Behavioral</span></td><td>3</td>
+<td>Editor, timeline service and GUI need “all clips in order” without knowing how deep the tree is.</td>
+<td>Iterator <code>ITimelineIterator</code>; ConcreteIterator <code>TimelineClipIterator</code> (lazy, depth-first, optional <i>enabled only</i>); Aggregate <code>ITimelineItem</code>; Clients <code>EditingService</code>, <code>TimelineService</code>, <code>TimelineControlForm</code></td>
+<td>The Editor tab lists every clip of the timeline; removing an asset uses the iterator to find its clips.</td>
+<td>Traversal hidden behind <code>HasNext/Next</code>; works for any nesting. / Changing the tree while iterating is not supported.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="scenarios">5. Runnable scenarios for every pattern</h2>
+<p>Run the console projects with <code>dotnet run --project &lt;name&gt;</code> (or <i>Set as Startup Project</i> in Visual Studio);
+the GUI steps use <code>MediaStudio.App</code> with the seeded users (Ahmed, Mona, Sara, Omar, Karim).</p>
+<table>
+<tr><th>Pattern</th><th>Console scenario</th><th>In the app</th></tr>
+<tr><td>Builder, Memento, Proxy, Singleton</td><td><code>MediaStudio.Module1.Demo</code> (29 checks: session, templates, role checks, save/restore versions)</td>
+<td>Ahmed → New project (Social video) → Members: add Sara as Reviewer → Versions: save v2, restore v1 → sign in as Sara → Rename → <i>Permission denied</i></td></tr>
+<tr><td>Abstract Factory, Factory Method, Adapter</td><td><code>MediaStudio.Module2.Tester</code>: type or drag any file path</td>
+<td>Assets tab → <i>Import files…</i> a PNG, a WAV and a TXT → metadata and preview; an unsupported file shows every validation error</td></tr>
+<tr><td>Composite, Iterator, Flyweight</td><td><code>MediaStudio.Module3.Tests</code> (38 checks, prints the composition tree)</td>
+<td>Timeline tab → add clips, Move / Trim, ▲▼ reorder, untick a layer, inspect the Composition tree</td></tr>
+<tr><td>Command, Decorator</td><td><code>MediaStudio.Module4.Demo</code></td>
+<td>Editor tab → Crop, Rotate, Volume, Text, add Grayscale + Blur → Undo / Redo</td></tr>
+<tr><td>State, Observer</td><td><code>MediaStudio.Module5.Tests</code></td>
+<td>Review tab → Ahmed submits → Sara rejects with a comment → submit again → Sara approves → Omar publishes; notifications list</td></tr>
+<tr><td>Strategy, Facade, Template Method, Chain of Responsibility, Observer</td><td><code>MediaStudio.Module6.Demo</code> (stages 1–5)</td>
+<td>Export tab → choose Social / Web / Archive → Export → progress, warnings, summary; refused exports show which check stopped them</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="notes">6. Notes for grading</h2>
+<ul>
+  <li><b>Builder appears twice</b>: Module 1 (<code>ProjectBuilder</code> + <code>ProjectTemplateDirector</code>) and Module 6
+      (<code>ExportSettingsBuilder</code>, used by the export presets). Both are real, but the pattern is counted <b>once</b>.</li>
+  <li><b>Observer is shared</b>: one pair of interfaces in Core, two concrete subjects (review, export job). Counted once.</li>
+  <li><b>Template Method</b> is claimed by Module 6 only; similar fixed workflows in Module 2 (<code>AssetImporter.Import</code>,
+      <code>AssetValidator.Validate</code>) are not counted again.</li>
+  <li><b>Data</b> lives in memory for the whole run (re-seeded on start), as the spec allows simulated data;
+      run the demo in one session.</li>
+  <li>Per-module details: <code>docs/module1</code> … <code>docs/module6</code>.</li>
+</ul>
+
+</main>
+
+<script>
+  // Zoom buttons act on the diagram right after them.
+  document.querySelectorAll('.zoom').forEach(function (bar) {
+    var box = bar.nextElementSibling;
+    bar.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var z = b.dataset.z;
+        var scale = parseFloat(box.dataset.scale || '1');
+        if (z === '0') { box.dataset.fit = '1'; }
+        else { box.dataset.fit = ''; box.dataset.scale = String(z === '+' ? scale * 1.25 : scale / 1.25); }
+        window.sizeDiagram(box);
+      });
+    });
+  });
+
+  window.sizeDiagram = function (box) {
+    var svg = box.querySelector('svg');
+    if (!svg || !svg.viewBox.baseVal) return;
+    svg.removeAttribute('width');
+    svg.style.maxWidth = 'none';
+    var natural = svg.viewBox.baseVal.width;
+    var fit = box.dataset.fit === '1' || natural * parseFloat(box.dataset.scale || '1') < box.clientWidth;
+    svg.style.width = fit ? Math.min(natural, box.clientWidth - 20) + 'px'
+                          : natural * parseFloat(box.dataset.scale || '1') + 'px';
+  };
+</script>
+<script type="module">
+  let mermaid;
+  try {
+    ({ default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs'));
+    mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict',
+                         class: { useMaxWidth: false }, flowchart: { useMaxWidth: false } });
+  } catch (e) {
+    document.querySelectorAll('.diagram').forEach(d => d.innerHTML = '<p class="err">Diagrams need an internet connection the first time.</p>');
+  }
+
+  if (mermaid) {
+    const sources = [...document.querySelectorAll('script.mmd')];
+    for (let i = 0; i < sources.length; i++) {
+      const box = sources[i].previousElementSibling;
+      try {
+        const { svg } = await mermaid.render('d' + i, sources[i].textContent);
+        box.innerHTML = svg;
+        window.sizeDiagram(box);
+      } catch (e) {
+        box.innerHTML = '<p class="err">Could not render this diagram: ' + (e && e.message ? e.message : e) + '</p>';
+      }
+    }
+    document.title = 'System Design';
+    document.body.dataset.rendered = 'yes';
+  }
+</script>
+</body>
+</html>
