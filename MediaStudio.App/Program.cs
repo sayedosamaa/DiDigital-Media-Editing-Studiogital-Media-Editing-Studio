@@ -4,6 +4,7 @@ using MediaStudio.Module1.Accounts;
 using MediaStudio.Module1.Projects;
 using MediaStudio.Module2.Importers;
 using MediaStudio.Module2.Services;
+using MediaStudio.Module3.Services;
 using MediaStudio.Module5.Notifications;
 using MediaStudio.Module5.Services;
 using MediaStudio.Module6.Jobs;
@@ -37,6 +38,12 @@ internal static class Program
         // Module 2: importing assets into a project.
         IAssetService assetService = new AssetService(new ImporterFactory());
 
+        // Module 3: one timeline per project, kept for the whole run.
+        ITimelineService timelineService = new TimelineService();
+
+        // Module 4: one editing session (edits + undo/redo) per project.
+        var editingSessions = new EditingSessions();
+
         // Module 5: review workflow; the notifier observes every project's review.
         IReviewService reviewService = new ReviewService(new ReviewNotifier());
 
@@ -46,7 +53,12 @@ internal static class Program
         exportChecks.SetNext(new ReviewStatusCheck(p => reviewService.GetReview(p).Status))
                     .SetNext(new AssetsCheck())
                     .SetNext(new DurationCheck());
-        IExportService exportService = new ExportFacade(exportQueue, exportChecks);
+        // The export length is the timeline length; a project with no clips falls back to its assets.
+        IExportService exportService = new ExportFacade(exportQueue, exportChecks, project =>
+        {
+            var timeline = timelineService.DurationOf(project);
+            return timeline > TimeSpan.Zero ? timeline : ProjectDuration.Of(project);
+        });
 
         while (true)
         {
@@ -54,7 +66,9 @@ internal static class Program
             if (login.ShowDialog() != DialogResult.OK)
                 return;
 
-            using var main = new ProjectsForm(accounts, projectService, assetService, reviewService, exportService); main.ShowDialog();
+            using var main = new ProjectsForm(accounts, projectService, assetService, reviewService, exportService,
+                                             timelineService, editingSessions);
+            main.ShowDialog();
             if (!main.LoggedOut)
                 return;
         }

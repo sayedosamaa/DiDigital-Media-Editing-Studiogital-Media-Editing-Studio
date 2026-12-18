@@ -76,6 +76,13 @@ internal sealed class ExportPanel : UserControl, IObserver
         foreach (var job in _service.JobsOf(_project))
             Watch(job);
 
+        // The length comes from the timeline, which can change in another tab.
+        VisibleChanged += (_, _) =>
+        {
+            if (Visible)
+                ShowPresetInfo();
+        };
+
         ShowPresetInfo();
         RefreshView();
     }
@@ -164,7 +171,7 @@ internal sealed class ExportPanel : UserControl, IObserver
 
         var preset = PresetCatalog.Get(choice.Value);
         var settings = preset.CreateSettings(_project);
-        var duration = ProjectDuration.Of(_project);
+        var duration = _service.DurationOf(_project);
         var mb = preset.EstimateSizeBytes(settings, duration) / 1024.0 / 1024.0;
 
         _presetInfo.Text =

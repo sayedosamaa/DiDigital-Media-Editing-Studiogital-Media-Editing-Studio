@@ -9,6 +9,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MediaStudio.Module3\MediaStudio.Module3.csproj" />
+    <!-- Module 1 builds projects with members, Module 2 imports real files as assets. -->
+    <ProjectReference Include="..\MediaStudio.Module1\MediaStudio.Module1.csproj" />
+    <ProjectReference Include="..\MediaStudio.Module2\MediaStudio.Module2.csproj" />
   </ItemGroup>
 
 </Project>

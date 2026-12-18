@@ -1,41 +1,13 @@
 ﻿
-using System;
-using System.Collections.Generic;
-
 namespace MediaStudio.Module3.Composite
 {
-    public class Scene : ITimelineItem
+    /// <summary>Composite: a scene holds tracks, and can nest other scenes.</summary>
+    public class Scene : TimelineGroup
     {
-        private readonly List<ITimelineItem> _items = new();
+        public Scene(string name) : base(name) { }
 
-        public string Name { get; }
+        public override string Kind => "Scene";
 
-        public IReadOnlyList<ITimelineItem> Children => _items;
-
-        public Scene(string name)
-        {
-            Name = name;
-        }
-
-        public void Add(ITimelineItem item)
-        {
-            _items.Add(item);
-        }
-
-        public void Remove(ITimelineItem item)
-        {
-            _items.Remove(item);
-        }
-
-        public void Display(int depth = 0)
-        {
-            Console.WriteLine(
-                $"{new string(' ', depth * 2)}Scene: {Name}");
-
-            foreach (var item in _items)
-            {
-                item.Display(depth + 1);
-            }
-        }
+        protected override bool CanContain(ITimelineItem item) => item is Scene or Track;
     }
 }

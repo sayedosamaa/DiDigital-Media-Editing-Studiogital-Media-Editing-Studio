@@ -1,41 +1,13 @@
 ﻿
-using System;
-using System.Collections.Generic;
-
 namespace MediaStudio.Module3.Composite
 {
-    public class Track : ITimelineItem
+    /// <summary>Composite: a track (e.g. "Video" or "Audio") holds layers.</summary>
+    public class Track : TimelineGroup
     {
-        private readonly List<ITimelineItem> _items = new();
+        public Track(string name) : base(name) { }
 
-        public string Name { get; }
+        public override string Kind => "Track";
 
-        public IReadOnlyList<ITimelineItem> Children => _items;
-
-        public Track(string name)
-        {
-            Name = name;
-        }
-
-        public void Add(ITimelineItem item)
-        {
-            _items.Add(item);
-        }
-
-        public void Remove(ITimelineItem item)
-        {
-            _items.Remove(item);
-        }
-
-        public void Display(int depth = 0)
-        {
-            Console.WriteLine(
-                $"{new string(' ', depth * 2)}Track: {Name}");
-
-            foreach (var item in _items)
-            {
-                item.Display(depth + 1);
-            }
-        }
+        protected override bool CanContain(ITimelineItem item) => item is Layer;
     }
 }

@@ -3,7 +3,7 @@ using MediaStudio.Core.Projects;
 using MediaStudio.Module1.Accounts;
 using MediaStudio.Module1.Projects;
 using MediaStudio.Module2.Services;
-using MediaStudio.Module3.Composite;
+using MediaStudio.Module3.Services;
 using MediaStudio.Module5.Services;
 using MediaStudio.Module6.Services;
 
@@ -22,6 +22,8 @@ internal sealed class ProjectWorkspaceForm : Form
     private readonly IAssetService _assets;
     private readonly IReviewService _reviews;
     private readonly IExportService _exports;
+    private readonly ITimelineService _timelines;
+    private readonly EditingSessions _editing;
 
     private readonly Label _title;
     private readonly Label _subtitle;
@@ -59,10 +61,8 @@ internal sealed class ProjectWorkspaceForm : Form
     private readonly ListView _versions = Ui.Table(("Version", 80), ("Label", 260), ("Saved by", 120), ("Saved at", 160));
     private readonly TextBox _versionLabel = new() { Width = 260, PlaceholderText = "Label, e.g. new title" };
 
-    // Timeline (Module 3) and Editor (Module 4) work on the same scene
-    private readonly Scene _scene = BuildSampleScene();
-
-    public ProjectWorkspaceForm(Project project, IProjectService service, AccountService accounts, IAssetService assets, IReviewService reviews, IExportService exports)
+    public ProjectWorkspaceForm(Project project, IProjectService service, AccountService accounts, IAssetService assets, IReviewService reviews, IExportService exports,
+                                ITimelineService timelines, EditingSessions editing)
     {
         _project = project;
         _service = service;
@@ -70,10 +70,12 @@ internal sealed class ProjectWorkspaceForm : Form
         _assets = assets;
         _reviews = reviews;
         _exports = exports;
+        _timelines = timelines;
+        _editing = editing;
 
-        Ui.ApplyFormDefaults(this, "Media Studio", new Size(960, 620));
+        Ui.ApplyFormDefaults(this, "Media Studio", new Size(1200, 800));
         StartPosition = FormStartPosition.CenterParent;
-        MinimumSize = new Size(820, 520);
+        MinimumSize = new Size(1000, 680);
         ShowInTaskbar = false;
 
         var close = Ui.SecondaryButton("Close");
@@ -86,7 +88,8 @@ internal sealed class ProjectWorkspaceForm : Form
         tabs.TabPages.Add(Page("Versions", BuildVersionsTab()));
         var assetsPanel = new AssetsPanel(_project, _assets);
 
-        var timeline = new TimelineControlForm(_scene, _project, _assets)
+        // Timeline (Module 3) and Editor (Module 4) share the project timeline kept by ITimelineService.
+        var timeline = new TimelineControlForm(_project, _timelines, _assets)
         {
             TopLevel = false,
             FormBorderStyle = FormBorderStyle.None,
@@ -99,7 +102,7 @@ internal sealed class ProjectWorkspaceForm : Form
 
         tabs.TabPages.Add(Page("Assets", assetsPanel));
         tabs.TabPages.Add(Page("Timeline", timeline));
-        tabs.TabPages.Add(Page("Editor", new ClipEditorControl(_project, _scene)));
+        tabs.TabPages.Add(Page("Editor", new ClipEditorControl(_project, _timelines, _editing.For(_project))));
         tabs.TabPages.Add(Page("Review", new ReviewPanel(_project, _reviews)));
         tabs.TabPages.Add(Page("Export", new ExportPanel(_project, _exports)));
 
@@ -370,35 +373,5 @@ internal sealed class ProjectWorkspaceForm : Form
             { Tag = version });
         }
         _versions.EndUpdate();
-    }
-
-    private static Scene BuildSampleScene()
-    {
-        var scene = new Scene("Main Scene");
-
-        var track = new MediaStudio.Module3.Composite.Track("Video Track");
-
-        var layer = new Layer("Background Layer");
-        layer.Add(new Clip("Intro Video"));
-        layer.Add(new Clip("Background Image"));
-
-        track.Add(layer);
-        scene.Add(track);
-
-        return scene;
-    }
-
-    private Control BuildTimelineTab()
-    {
-        var timeline = new TimelineControlForm(_scene, _project, _assets)
-        {
-            TopLevel = false,
-            FormBorderStyle = FormBorderStyle.None,
-            Dock = DockStyle.Fill
-        };
-
-        timeline.Show();
-
-        return timeline;
     }
 }
